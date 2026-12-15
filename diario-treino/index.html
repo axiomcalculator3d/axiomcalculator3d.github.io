@@ -387,6 +387,31 @@ body.noscroll{overflow:hidden}
 .stepper input{width:80px}
 .rgo{min-height:56px;font-size:17px}
 @media (prefers-reduced-motion:no-preference){.rbig b{animation:pop .3s var(--ease)}.stepper button:active{transform:scale(.94)}}
+
+.rbig.prep b{color:var(--acc)}
+.rbig.go b{color:var(--ink)}
+.rbar{height:8px;background:var(--bg);border-radius:999px;overflow:hidden;margin:0 0 14px}
+.rbar i{display:block;height:100%;width:0;background:var(--acc);border-radius:999px}
+.rbig.pause+.rbar i{background:var(--warn)}
+.rsteps .next{outline:2px dashed var(--acc);outline-offset:-2px;color:var(--acc)}
+.rctl{margin-top:0}.rctl .btn{margin:0;min-height:52px;padding:0 8px;font-size:14px}
+.vtog{display:flex;align-items:center;gap:8px;justify-content:center;margin-top:12px;font-size:13px;color:var(--mut)}
+.vtog input{width:20px;height:20px}
+.rblk{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
+
+.qbtn{flex:0 0 auto;width:30px;height:30px;border-radius:50%;border:1.5px solid var(--acc);background:var(--card);color:var(--acc);font-weight:800;font-size:15px;cursor:pointer;display:inline-grid;place-items:center;padding:0;line-height:1}
+.qbtn.sm{width:24px;height:24px;font-size:13px;margin-left:6px}
+.sciln{display:block;margin-top:10px;border:0;background:none;color:var(--acc);font-weight:600;font-size:13px;padding:4px 0;cursor:pointer;text-align:left}
+.sciln span{color:var(--mut);font-weight:500}
+.sciv{background:color-mix(in srgb,var(--ok) 12%,var(--card));border-radius:12px;padding:12px}
+.sciv span{display:block;font-size:12px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.sciv b{display:block;font-size:18px;margin-top:2px;color:var(--ok)}
+.scir{font-size:14px;line-height:1.55;margin:12px 0 0}
+.scis{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.scis a{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:12px;background:var(--bg);color:var(--ink);text-decoration:none;font-size:14px;font-weight:600}
+.scis a small{color:var(--acc);font-weight:500;font-size:12px}
+.sets input.n::placeholder{color:color-mix(in srgb,var(--mut) 55%,transparent)}
+.prevh{font-size:12px;margin-top:10px}
 </style>
 </head>
 <body class="authing">
@@ -928,11 +953,13 @@ function exCard(day,x,big){
   if(sg){
     h+='<div class="sug"><span>Última carga: <b>'+fmt(sg.last.kg)+' kg</b> (sem. '+sg.last.w+')<br>'+(sg.keep?'Manter: <b>'+fmt(sg.lo)+' kg</b>':'Sugerido: <b>'+fmt(sg.lo)+(sg.hi>sg.lo?'–'+fmt(sg.hi):'')+' kg</b>')+'</span><button type="button" data-act="fill" data-k="'+x.k+'" data-v="'+sg.lo+'">Preencher</button></div>';
   }
+  if(pv)h+='<div class="meta prevh">Em cinza: o que você fez na última vez.</div>';
   h+='<div class="sets"><span></span><span class="h">kg</span><span class="h">Reps</span><span class="h">RIR</span>';
+  var pv=null;for(var pw=w-1;pw>=1&&!pv;pw--){var pe=peek(pw,day,x.k);if(pe&&pe.s&&pe.s.some(function(z){return z[0]!==""||z[1]!==""}))pv=pe}
   for(var i=0;i<e.s.length;i++){
     h+='<span class="s">'+(i+1)+'</span>';
     for(var j=0;j<3;j++){
-      h+='<input class="n" type="text" inputmode="'+(j===0?"decimal":"numeric")+'" autocomplete="off" aria-label="'+["Carga","Repetições","RIR"][j]+' da série '+(i+1)+'" data-k="'+x.k+'" data-f="set" data-i="'+i+'" data-j="'+j+'" value="'+esc(e.s[i][j])+'">';
+      h+='<input class="n" type="text" inputmode="'+(j===0?"decimal":"numeric")+'" autocomplete="off" aria-label="'+["Carga","Repetições","RIR"][j]+' da série '+(i+1)+'" data-k="'+x.k+'" data-f="set" data-i="'+i+'" data-j="'+j+'" value="'+esc(e.s[i][j])+'"'+(pv&&pv.s[i]&&pv.s[i][j]!==""&&j<2?' placeholder="'+esc(String(pv.s[i][j]).trim())+'"':'')+'>';
     }
   }
   h+='</div>';
@@ -1004,19 +1031,49 @@ function toast(t){var o=$("#toast");if(!o){o=document.createElement("div");o.id=
 /* ---------- técnicas de execução com guia ---------- */
 var TECS={
  normal:{n:"Normal",d:"Séries comuns: você faz todas as repetições seguidas e descansa entre as séries.",p:[]},
- ladder:{n:"Escada",d:"Mesma carga, blocos curtos que vão aumentando: 3 repetições, pausa de 15 s, 4 repetições, pausa, 5, pausa, 6. Como cada bloco é curto, a técnica fica limpa até o fim e você soma bastante repetição. Use uma carga que faria umas 10 a 12 vezes seguidas. Se o fim for menor que o início, a escada desce (ex.: 6, 5, 4, 3).",p:[["a","Começa com",3,1,20,"reps"],["b","Termina com",6,1,20,"reps"],["p","Pausa",15,5,120,"s"]]},
- cluster:{n:"Cluster",d:"A série é dividida em blocos iguais com pausa curta entre eles, por exemplo 4 blocos de 3 repetições com 15 s. Permite usar mais carga com boa execução.",p:[["r","Reps por bloco",3,1,20,"reps"],["n","Blocos",4,2,10,""],["p","Pausa",15,5,60,"s"]]},
- restpause:{n:"Rest-pause",d:"Faça a série até ficar perto da falha, pare 15 s e faça mais algumas repetições; repita. Aumenta o esforço sem trocar a carga. Use com cuidado em exercícios pesados.",p:[["r","Reps da 1ª parte",8,1,30,"reps"],["n","Mini-séries depois",2,1,5,""],["p","Pausa",15,5,60,"s"]]},
- drop:{n:"Drop-set",d:"Vá até perto da falha, tire cerca de 20% da carga sem descansar e continue. Repita nas quedas escolhidas. Bom para o fim do treino, em máquinas ou halteres.",p:[["r","Reps com a carga cheia",10,1,30,"reps"],["n","Quedas",2,1,4,""],["c","Tirar da carga",20,10,40,"%"]]}
+ ladder:{n:"Escada",d:"Mesma carga, blocos curtos que vão aumentando: 3 repetições, pausa de 15 s, 4 repetições, pausa, 5, pausa, 6. Como cada bloco é curto, a técnica fica limpa até o fim e você soma bastante repetição. Use uma carga que faria umas 10 a 12 vezes seguidas. Se o fim for menor que o início, a escada desce (ex.: 6, 5, 4, 3).",p:[["a","Começa com",3,1,20,"reps"],["b","Termina com",6,1,20,"reps"],["p","Pausa",15,5,120,"s"],["v","Ritmo",3,1,8,"s/rep"]]},
+ cluster:{n:"Cluster",d:"A série é dividida em blocos iguais com pausa curta entre eles, por exemplo 4 blocos de 3 repetições com 15 s. Permite usar mais carga com boa execução.",p:[["r","Reps por bloco",3,1,20,"reps"],["n","Blocos",4,2,10,""],["p","Pausa",15,5,60,"s"],["v","Ritmo",3,1,8,"s/rep"]]},
+ restpause:{n:"Rest-pause",d:"Faça a série até ficar perto da falha, pare 15 s e faça mais algumas repetições; repita. Aumenta o esforço sem trocar a carga. Use com cuidado em exercícios pesados.",p:[["r","Reps da 1ª parte",8,1,30,"reps"],["n","Mini-séries depois",2,1,5,""],["p","Pausa",15,5,60,"s"],["v","Ritmo",3,1,8,"s/rep"]]},
+ drop:{n:"Drop-set",d:"Vá até perto da falha, tire cerca de 20% da carga sem descansar e continue. Repita nas quedas escolhidas. Bom para o fim do treino, em máquinas ou halteres.",p:[["r","Reps com a carga cheia",10,1,30,"reps"],["n","Quedas",2,1,4,""],["c","Tirar da carga",20,10,40,"%"],["v","Ritmo",3,1,8,"s/rep"]]},
+ myo:{n:"Myo-reps",d:"Uma série de ativação de 12 a 15 repetições, parando a 1 ou 2 da falha. Depois, 3 a 5 respirações (uns 15 s) e mini-séries de 3 a 5 repetições, até não conseguir mais o mesmo número. É um tipo de rest-pause, criado para juntar muitas repetições difíceis em pouco tempo.",p:[["r","Reps de ativação",12,6,25,"reps"],["m","Reps por mini-série",4,2,8,"reps"],["n","Mini-séries",4,2,6,""],["p","Pausa",15,5,30,"s"],["v","Ritmo",3,1,8,"s/rep"]]},
+ superset:{n:"Bi-set",d:"Dois exercícios seguidos, sem descanso entre eles, e a pausa só no fim da rodada. O mais indicado é combinar músculos opostos (ex.: supino com remada, rosca com tríceps), porque um descansa enquanto o outro trabalha.",p:[["n","Rodadas",3,1,6,""],["r","Reps em cada exercício",10,4,20,"reps"],["p","Pausa entre rodadas",90,30,240,"s"],["v","Ritmo",3,1,8,"s/rep"]]},
+ pyramid:{n:"Pirâmide",d:"A cada série você aumenta a carga e diminui as repetições, por exemplo 12, 10 e 8. Começa mais leve, o que também serve de aquecimento.",p:[["a","Reps na 1ª série",12,4,20,"reps"],["c","Diminui por série",2,1,4,"reps"],["n","Séries",3,2,5,""],["p","Descanso",90,30,240,"s"],["v","Ritmo",3,1,8,"s/rep"]]},
+ tempo:{n:"Cadência controlada",d:"Cada repetição em ritmo lento e constante, por exemplo 3 s descendo, 1 s parado e 1 s subindo. Ajuda a manter a técnica e a sentir o músculo; o guia conta no ritmo que você escolher.",p:[["n","Séries",3,1,6,""],["r","Repetições",8,3,20,"reps"],["p","Descanso",90,30,240,"s"],["v","Ritmo",5,3,10,"s/rep"]]},
+ partial:{n:"Parciais alongadas",d:"Depois das repetições completas, faça algumas repetições curtas só na parte em que o músculo fica mais esticado (ex.: no fundo da rosca, no início do movimento). Treinar com o músculo alongado é o que a pesquisa mais recente aponta como melhor para crescer.",p:[["r","Reps completas",8,3,20,"reps"],["m","Reps parciais",5,2,15,"reps"],["p","Pausa",3,0,15,"s"],["v","Ritmo",3,1,8,"s/rep"]]}
 };
+
+var SCI={
+ normal:{v:"Base",r:"Séries normais, com 2 a 4 séries por exercício e de 6 a 30 repetições, levadas perto da falha, são a base de quase todos os estudos de hipertrofia. As técnicas abaixo foram comparadas com elas.",s:[["Time-efficient training: revisão de 2021 (Sports Medicine)","https://pmc.ncbi.nlm.nih.gov/articles/PMC8449772"]]},
+ ladder:{v:"Igual ao tradicional, menos fadiga",r:"A escada é uma forma de série em blocos com pausas curtas (cluster ou redistribuição de descanso). Uma meta-análise de 29 estudos não achou diferença entre esse formato e as séries normais em força, potência e hipertrofia. Outra revisão chegou à mesma conclusão. A vantagem medida é que as pausas curtas diminuem a perda de velocidade e a fadiga durante a série, o que ajuda a manter a técnica.",s:[["Davies et al., 2021 – meta-análise, Sports Medicine","https://pubmed.ncbi.nlm.nih.gov/33475986/"],["Jukic et al., 2021 – meta-análise, Sports Medicine","https://doi.org/10.1007/s40279-020-01423-4"],["Latella et al., 2019 – efeitos agudos do cluster","https://link.springer.com/article/10.1007/s40279-019-01172-z"]]},
+ cluster:{v:"Igual ao tradicional, menos fadiga",r:"Em 29 estudos, séries em cluster deram ganhos parecidos aos das séries normais em força, potência, velocidade, hipertrofia e resistência. Um estudo de 2025 com pessoas treinadas, comparando uma perna com a outra e o mesmo esforço, também achou hipertrofia parecida. Útil para manter a técnica com cargas mais altas.",s:[["Davies et al., 2021 – meta-análise, Sports Medicine","https://pubmed.ncbi.nlm.nih.gov/33475986/"],["Estudo de 2025, Eur J Appl Physiol","https://pubmed.ncbi.nlm.nih.gov/39932536/"]]},
+ restpause:{v:"Igual ou um pouco melhor",r:"Em 6 semanas com pessoas treinadas, o rest-pause deu ganhos de força parecidos aos das séries normais e mais resistência muscular; a espessura da coxa cresceu mais nesse grupo. Em outro estudo, com o volume total igualado, o rest-pause foi um pouco melhor para força, sem hipertrofia maior.",s:[["Prestes et al., 2019 – J Strength Cond Res","https://pubmed.ncbi.nlm.nih.gov/28617715/"],["Estudo de 2021 – Appl Physiol Nutr Metab","https://pubmed.ncbi.nlm.nih.gov/34260860/"]]},
+ drop:{v:"Igual, em bem menos tempo",r:"Uma meta-análise de 2023 achou hipertrofia sem diferença entre drop-set e séries normais, mas algumas formas de drop-set levaram de metade a um terço do tempo. Outra meta-análise, de 2022, viu diferença trivial em força e hipertrofia. Num estudo de 12 semanas, a área do músculo cresceu cerca de 7,5% tanto no tradicional quanto no drop-set e na pirâmide.",s:[["Sødal et al., 2023 – meta-análise, Sports Medicine Open","https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10390395/"],["Coleman et al., 2022 – meta-análise, IJSC","https://vuir.vu.edu.au/46296/"],["Angleri et al., 2017 – Eur J Appl Physiol","https://pubmed.ncbi.nlm.nih.gov/28130627/"]]},
+ myo:{v:"Promissor, poucos estudos",r:"Num estudo recente de 8 semanas com homens treinados, myo-reps no supino deram ganhos de tamanho e força parecidos aos das séries normais, com treino mais curto e menos volume. É um estudo só, com um exercício; especialistas pedem cautela antes de concluir que dá para fazer menos e ganhar o mesmo.",s:[["StrengthLog – o que são myo-reps e o que diz a pesquisa","https://www.strengthlog.com/myo-reps/"],["Menno Henselmans – análise do estudo de 2026","https://mennohenselmans.com/3-epic-new-studies-to-build-more-muscle-2026/"]]},
+ superset:{v:"Igual, economiza tempo",r:"Uma meta-análise de 2025 com 19 estudos mostrou que o bi-set mantém o mesmo número de repetições e de volume em menos tempo, com ganhos de força, resistência e hipertrofia parecidos aos das séries normais. O cansaço e o lactato são maiores. Juntar dois exercícios do mesmo músculo reduziu o volume, por isso o ideal é usar músculos opostos.",s:[["Zhang et al., 2025 – meta-análise, Sports Medicine","https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12011898/"]]},
+ pyramid:{v:"Igual ao tradicional",r:"Com o volume igualado, a pirâmide crescente não deu mais força nem mais músculo que as séries normais em 12 semanas: a área do músculo subiu cerca de 7,5% nos dois. Em mulheres idosas, um estudo comparou 12/10/8 com séries iguais.",s:[["Angleri et al., 2017 – Eur J Appl Physiol","https://pubmed.ncbi.nlm.nih.gov/28130627/"],["Ribeiro et al., 2017 – J Strength Cond Res","https://pubmed.ncbi.nlm.nih.gov/27749731/"]]},
+ tempo:{v:"Ritmo amplo funciona",r:"Uma meta-análise mostrou hipertrofia parecida com repetições de 0,5 a 8 segundos. Uma revisão de 2024 recomenda ficar entre 2 e 8 segundos por repetição e priorizar o músculo alongado. Ou seja: o ritmo lento não é obrigatório, mas também não atrapalha, desde que a série chegue perto da falha.",s:[["Schoenfeld et al., 2015 – meta-análise, Sports Medicine","https://pubmed.ncbi.nlm.nih.gov/25601394/"],["Korakakis et al., 2024 – revisão sobre técnica","https://pmc.ncbi.nlm.nih.gov/articles/PMC10801605/"]]},
+ partial:{v:"Igual ou melhor que completo",r:"Um estudo de 2025 com pessoas treinadas viu que repetições parciais na parte alongada deram adaptações parecidas às da amplitude completa. Uma meta-análise achou mais hipertrofia treinando com o músculo mais comprido do que mais curto. A recomendação atual é enfatizar a posição alongada.",s:[["Wolf et al., 2025 – PeerJ","https://peerj.com/articles/18904"],["Meta-análise: músculo longo vs curto (Ulster)","https://pure.ulster.ac.uk/en/publications/muscle-hypertrophy-from-partial-repetition-at-long-vs-short-muscl/"],["Korakakis et al., 2024 – revisão sobre técnica","https://pmc.ncbi.nlm.nih.gov/articles/PMC10801605/"]]}
+};
+function sciSheet(m){
+  var x=SCI[m],t=TECS[m];if(!x)return;
+  var b='<div class="sciv"><span>O que a pesquisa mostra</span><b>'+esc(x.v)+'</b></div><p class="scir">'+esc(x.r)+'</p><h3>Fontes</h3><div class="scis">'+x.s.map(function(q){return'<a href="'+esc(q[1])+'" target="_blank" rel="noopener"><span>'+esc(q[0])+'</span><small>'+esc(q[1].replace(/^https?:\/\/(www\.)?/,"").split("/")[0])+' ↗</small></a>'}).join("")+'</div>';
+  b+='<p class="mut" style="font-size:12px;margin:14px 0 0">Resumo feito a partir dos estudos citados. Em caso de dor, lesão ou dúvida sobre o seu caso, fale com um profissional de educação física ou médico.</p>';
+  if(st._tecBack)b+='<button type="button" class="btn ghost" data-act="tecm" data-v="'+st._tecBack+'" data-m="'+m+'">← Voltar para a técnica</button>';
+  showSheet('Ciência: '+esc(t.n),'',b);
+}
 function tecGet(day,k){var t=docs.settings&&docs.settings.tec&&docs.settings.tec[day+":"+k];return t&&TECS[t.m]?t:{m:"normal"}}
-function tecVal(t,key){var df=null;TECS[t.m].p.forEach(function(q){if(q[0]===key)df=q});var v=+t[key];return isFinite(v)&&v>0?Math.max(df[3],Math.min(df[4],Math.round(v))):df[2]}
+function tecVal(t,key){var df=null;TECS[t.m].p.forEach(function(q){if(q[0]===key)df=q});var v=+t[key];return isFinite(v)&&(v>0||(v===0&&df[3]===0))?Math.max(df[3],Math.min(df[4],Math.round(v))):df[2]}
 function tecSteps(t){
   var o=[];
   if(t.m==="ladder"){var a=tecVal(t,"a"),b=tecVal(t,"b"),p=tecVal(t,"p"),dr=a<=b?1:-1;for(var r=a;dr>0?r<=b:r>=b;r+=dr){o.push({r:r,p:p});if(o.length>=14)break}}
   else if(t.m==="cluster"){var n=tecVal(t,"n");for(var i=0;i<n;i++)o.push({r:tecVal(t,"r"),p:tecVal(t,"p")})}
   else if(t.m==="restpause"){o.push({r:tecVal(t,"r"),p:tecVal(t,"p"),x:"perto da falha"});for(var j=0;j<tecVal(t,"n");j++)o.push({r:3,p:tecVal(t,"p"),x:"o máximo que der"})}
-  else if(t.m==="drop"){o.push({r:tecVal(t,"r"),p:0,x:"perto da falha"});for(var q=1;q<=tecVal(t,"n");q++)o.push({r:Math.max(3,Math.round(tecVal(t,"r")*0.7)),p:0,x:"tire "+tecVal(t,"c")+"% da carga e continue"})}
+  else if(t.m==="drop"){o.push({r:tecVal(t,"r"),p:10,x:"perto da falha",pl:"Tire "+tecVal(t,"c")+"% da carga"});for(var q=1;q<=tecVal(t,"n");q++)o.push({r:Math.max(3,Math.round(tecVal(t,"r")*0.7)),p:10,x:"carga menor",pl:"Tire mais "+tecVal(t,"c")+"% da carga"})}
+  else if(t.m==="myo"){o.push({r:tecVal(t,"r"),p:tecVal(t,"p"),x:"ativação, 1 a 2 da falha",pl:"Respire fundo 3 a 5 vezes"});for(var q2=0;q2<tecVal(t,"n");q2++)o.push({r:tecVal(t,"m"),p:tecVal(t,"p"),x:"mini-série",pl:"Respire fundo 3 a 5 vezes"})}
+  else if(t.m==="superset"){for(var q3=0;q3<tecVal(t,"n");q3++){o.push({r:tecVal(t,"r"),p:5,x:"exercício 1",pl:"Vá para o exercício 2"});o.push({r:tecVal(t,"r"),p:tecVal(t,"p"),x:"exercício 2"})}}
+  else if(t.m==="pyramid"){for(var q4=0;q4<tecVal(t,"n");q4++)o.push({r:Math.max(1,tecVal(t,"a")-q4*tecVal(t,"c")),p:tecVal(t,"p"),x:q4?"aumente a carga":"carga mais leve",pl:"Descanse e aumente a carga"})}
+  else if(t.m==="tempo"){for(var q5=0;q5<tecVal(t,"n");q5++)o.push({r:tecVal(t,"r"),p:tecVal(t,"p"),x:"devagar, no ritmo"})}
+  else if(t.m==="partial"){o.push({r:tecVal(t,"r"),p:tecVal(t,"p"),x:"amplitude completa",pl:"Agora só a parte alongada"});o.push({r:tecVal(t,"m"),p:0,x:"parciais, músculo esticado"})}
   if(o.length)o[o.length-1].p=0;
   return o;
 }
@@ -1026,66 +1083,100 @@ function tecLabel(t){
   if(t.m==="ladder")return"Escada "+st0.map(function(z){return z.r}).join("·")+" · pausa "+tecVal(t,"p")+"s";
   if(t.m==="cluster")return"Cluster "+tecVal(t,"n")+"×"+tecVal(t,"r")+" · pausa "+tecVal(t,"p")+"s";
   if(t.m==="restpause")return"Rest-pause "+tecVal(t,"r")+" + "+tecVal(t,"n")+" mini · "+tecVal(t,"p")+"s";
+  if(t.m==="myo")return"Myo-reps "+tecVal(t,"r")+" + "+tecVal(t,"n")+"×"+tecVal(t,"m");
+  if(t.m==="superset")return"Bi-set "+tecVal(t,"n")+" rodadas × "+tecVal(t,"r");
+  if(t.m==="pyramid")return"Pirâmide "+st0.map(function(z){return z.r}).join("·");
+  if(t.m==="tempo")return"Cadência "+tecVal(t,"v")+" s/rep · "+tecVal(t,"n")+"×"+tecVal(t,"r");
+  if(t.m==="partial")return"Parciais "+tecVal(t,"r")+" + "+tecVal(t,"m");
   return"Drop-set "+tecVal(t,"n")+(tecVal(t,"n")===1?" queda":" quedas")+" · −"+tecVal(t,"c")+"%";
 }
 function tecRow(day,x){
   var t=tecGet(day,x.k);
   if(t.m==="normal")return'<div class="tecr"><button type="button" class="lnk" data-act="tecopen" data-v="'+day+":"+x.k+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18h4v-4h4v-4h4V6h4"/></svg>Técnica de execução</button></div>';
-  return'<div class="tecr on"><span class="tecb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18h4v-4h4v-4h4V6h4"/></svg>'+esc(tecLabel(t))+'</span><span style="display:flex;gap:6px"><button type="button" class="btn del" data-act="tecopen" data-v="'+day+":"+x.k+'">Mudar</button><button type="button" class="btn" style="margin:0;min-height:36px;width:auto;padding:0 14px;font-size:13px" data-act="tecrun" data-v="'+day+":"+x.k+'">▶ Guiar</button></span></div>';
+  return'<div class="tecr on"><span class="tecb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18h4v-4h4v-4h4V6h4"/></svg>'+esc(tecLabel(t))+'<button type="button" class="qbtn sm" data-act="sci" data-m="'+t.m+'" aria-label="Ciência desta técnica">?</button></span><span style="display:flex;gap:6px"><button type="button" class="btn del" data-act="tecopen" data-v="'+day+":"+x.k+'">Mudar</button><button type="button" class="btn" style="margin:0;min-height:36px;width:auto;padding:0 14px;font-size:13px" data-act="tecrun" data-v="'+day+":"+x.k+'">▶ Guiar</button></span></div>';
 }
 function tecSheet(day,k,mOverride){
   var a=allList().filter(function(z){return z.day===day&&z.e.k===k})[0];if(!a)return;
   var cur=tecGet(day,k),m=mOverride||cur.m,t=m===cur.m?cur:{m:m};
   var b='<div class="fchips" style="margin-top:0">'+Object.keys(TECS).map(function(id){return'<button type="button" data-act="tecm" data-v="'+day+":"+k+'" data-m="'+id+'" aria-pressed="'+(id===m)+'">'+TECS[id].n+'</button>'}).join("")+'</div>';
-  b+='<div class="learn"><b>Como funciona</b><p>'+esc(TECS[m].d)+'</p></div>';
+  st._tecBack=day+":"+k;
+  b+='<div class="learn"><div class="row" style="align-items:center"><b>Como funciona</b><button type="button" class="qbtn" data-act="sci" data-m="'+m+'" aria-label="Ver a ciência por trás de '+esc(TECS[m].n)+'">?</button></div><p>'+esc(TECS[m].d)+'</p>'+(SCI[m]?'<button type="button" class="sciln" data-act="sci" data-m="'+m+'"><span>Ciência:</span> '+esc(SCI[m].v)+' →</button>':'')+'</div>';
   if(TECS[m].p.length){
     b+='<div class="grid3" id="tec-f">'+TECS[m].p.map(function(q){return'<label class="f">'+q[1]+(q[5]?' ('+q[5]+')':'')+'<input class="n" type="text" inputmode="numeric" data-tp="'+q[0]+'" value="'+tecVal(t,q[0])+'"></label>'}).join("")+'</div>';
     b+='<div class="tecprev" id="tec-prev">'+tecPrev(t)+'</div>';
   }
+  if(m!=="normal")b+='<p class="mut" style="font-size:12px;margin:10px 0 0"><b>Ritmo</b>: segundos por repetição (3 s = descer em 2 s e subir em 1 s). O guia conta cada repetição sozinho nesse ritmo.</p>';
   b+='<button type="button" class="btn" data-act="tecsave" data-v="'+day+":"+k+'" data-m="'+m+'">'+(m==="normal"?"Voltar para séries normais":"Usar esta técnica")+'</button>';
-  if(m!=="normal")b+='<p class="mut" style="font-size:12px;margin:10px 0 0">Vale para este exercício em todas as semanas. No treino, toque em <b>▶ Guiar</b> e o app conta as pausas e soma as repetições.</p>';
+  if(m!=="normal")b+='<p class="mut" style="font-size:12px;margin:10px 0 0">Vale para este exercício em todas as semanas. No treino, toque em <b>▶ Guiar</b>: o app dá 5 segundos para você se posicionar, conta as repetições, faz as pausas e passa sozinho para o próximo bloco.</p>';
   showSheet('Técnica: '+esc(a.e.n),'',b);
 }
 function tecPrev(t){var ss=tecSteps(t);return ss.map(function(z,i){return'<span class="stp">'+z.r+(z.x?'<small>'+esc(z.x)+'</small>':'')+'</span>'+(z.p?'<span class="pz">'+z.p+'s</span>':i<ss.length-1?'<span class="pz">já</span>':'')}).join("")}
 function tecRead(m){var t={m:m};document.querySelectorAll("#tec-f [data-tp]").forEach(function(i){t[i.dataset.tp]=+String(i.value).replace(",",".")});return t}
 /* guia passo a passo */
-var rn=null,wl=null;
+var rn=null,wl=null,actx=null;
+function beep(f,ms,vol){try{var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!actx)actx=new AC();if(actx.state==="suspended")actx.resume();var o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f||880;g.gain.value=vol||.12;o.connect(g);g.connect(actx.destination);var t0=actx.currentTime;g.gain.setValueAtTime(vol||.12,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+(ms||120)/1000);o.start(t0);o.stop(t0+(ms||120)/1000+.02)}catch(e){}}
+function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}}
+function voiceOn(){try{return localStorage.getItem("dt:voz")!=="0"}catch(e){return true}}
+var NUMS=["zero","um","dois","três","quatro","cinco","seis","sete","oito","nove","dez","onze","doze","treze","catorze","quinze","dezesseis","dezessete","dezoito","dezenove","vinte"];
+function say(t){if(!voiceOn())return;try{var ss=window.speechSynthesis;if(!ss)return;ss.cancel();var u=new SpeechSynthesisUtterance(t);u.lang="pt-BR";u.rate=1.1;ss.speak(u)}catch(e){}}
 function runStart(day,k){
   var a=allList().filter(function(z){return z.day===day&&z.e.k===k})[0],t=tecGet(day,k);if(!a||t.m==="normal")return;
-  rn={day:day,k:k,n:a.e.n,t:t,steps:tecSteps(t),i:0,ph:"go",done:[],end:0,iv:null};
+  runStop();beep(660,40,.001);
+  rn={day:day,k:k,n:a.e.n,t:t,steps:tecSteps(t),tempo:tecVal(t,"v"),i:0,ph:"prep",done:[],end:Date.now()+5000,dur:5000,last:-1,hold:0,iv:null};
   showSheet(esc(a.e.n),esc(tecLabel(t)),'<div id="rnb"></div>');
   try{if(navigator.wakeLock&&navigator.wakeLock.request)navigator.wakeLock.request("screen").then(function(l){wl=l}).catch(function(){})}catch(e){}
-  runDraw();
+  say("Prepare-se");runDraw();rn.iv=setInterval(runTick,100);
 }
-function runStop(){if(rn&&rn.iv)clearInterval(rn.iv);rn=null;try{if(wl){wl.release();wl=null}}catch(e){}}
+function runStop(){if(rn&&rn.iv)clearInterval(rn.iv);rn=null;try{if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}try{if(wl){wl.release();wl=null}}catch(e){}}
+function phaseSet(ph,ms){rn.ph=ph;rn.dur=ms;rn.end=Date.now()+ms;rn.last=-1;runDraw()}
+function goBlock(){var z=rn.steps[rn.i];phaseSet("go",z.r*rn.tempo*1000);beep(1046,180,.18);buzz(120)}
+function afterBlock(){
+  var z=rn.steps[rn.i];rn.done[rn.i]=z.r;rn.i++;
+  if(rn.i>=rn.steps.length){rn.ph="end";clearInterval(rn.iv);rn.iv=null;beep(880,120);setTimeout(function(){beep(1175,260)},160);buzz([120,80,220]);say("Terminou. "+rn.done.reduce(function(x,y){return x+y},0)+" repetições");runDraw();return}
+  if(z.p>0){phaseSet("pause",z.p*1000);buzz(80);say((z.pl?z.pl+". ":"")+"Pausa, "+z.p+" segundos")}else goBlock();
+}
+function runTick(){
+  if(!rn||rn.hold||rn.ph==="end")return;
+  var now=Date.now(),left=rn.end-now;
+  if(rn.ph==="prep"||rn.ph==="pause"){
+    var sec=Math.ceil(left/1000),el=$("#rn-t");if(el)el.textContent=rn.ph==="prep"?String(Math.max(0,sec)):fmtT(Math.max(0,sec));
+    var bar=$("#rn-bar");if(bar)bar.style.width=Math.min(100,(1-left/rn.dur)*100)+"%";
+    if(sec!==rn.last&&sec<=3&&sec>0){rn.last=sec;beep(740,90);if(rn.ph==="prep")say(NUMS[sec])}
+    if(left<=0){if(rn.ph==="prep")say("Vai");else say("Vai, "+rn.steps[rn.i].r+" repetições");goBlock()}
+    return;
+  }
+  var z=rn.steps[rn.i],el2=$("#rn-t"),tm=rn.tempo*1000,elapsed=rn.dur-left,rep=Math.min(z.r,Math.floor(elapsed/tm)+1);
+  var bar2=$("#rn-bar");if(bar2)bar2.style.width=Math.min(100,elapsed/rn.dur*100)+"%";
+  if(rep!==rn.last&&left>0){rn.last=rep;if(el2)el2.textContent=rep;if(rep>1||rn.i>0||true){beep(rep===z.r?988:620,70,.09)}say(NUMS[rep]||String(rep))}
+  if(left<=0)afterBlock();
+}
 function runDraw(){
   var box=$("#rnb");if(!box||!rn)return;
-  var h='<div class="rsteps">'+rn.steps.map(function(z,i){var cls=i<rn.i||rn.ph==="end"?"ok":i===rn.i?"now":"";return'<span class="'+cls+'">'+(i<rn.done.length?rn.done[i]:z.r)+'</span>'}).join("")+'</div>';
-  if(rn.ph==="go"){
+  var h='<div class="rsteps">'+rn.steps.map(function(z,i){var cls=rn.ph==="end"||i<rn.i?"ok":i===rn.i&&rn.ph!=="prep"&&rn.ph!=="pause"?"now":i===rn.i?"next":"";return'<span class="'+cls+'">'+z.r+'</span>'}).join("")+'</div>';
+  if(rn.ph==="prep"){
+    h+='<div class="rbig prep"><small>Prepare-se</small><b id="rn-t">5</b><span>Em posição. Começa com '+rn.steps[0].r+' repetições</span></div>';
+  }else if(rn.ph==="go"){
     var z=rn.steps[rn.i];
-    h+='<div class="rbig"><small>Bloco '+(rn.i+1)+' de '+rn.steps.length+'</small><b>'+z.r+'</b><span>repetições'+(z.x?' · '+esc(z.x):'')+'</span></div>';
-    h+='<label class="f rfeito">Quantas você fez?<span class="stepper"><button type="button" data-act="rnm" data-d="-1" aria-label="Menos uma">−</button><input class="n" id="rn-r" type="text" inputmode="numeric" value="'+z.r+'"><button type="button" data-act="rnm" data-d="1" aria-label="Mais uma">+</button></span></label>';
-    h+='<button type="button" class="btn rgo" data-act="rnnext">Feito ✓</button>';
+    h+='<div class="rbig go"><small>Bloco '+(rn.i+1)+' de '+rn.steps.length+' · faça '+z.r+'</small><b id="rn-t">1</b><span>de '+z.r+' repetições'+(z.x?' · '+esc(z.x):'')+'</span></div>';
   }else if(rn.ph==="pause"){
-    var left=Math.max(0,Math.ceil((rn.end-Date.now())/1000));
-    h+='<div class="rbig pause"><small>Pausa</small><b id="rn-t">'+fmtT(left)+'</b><span>Próximo: '+rn.steps[rn.i].r+' repetições</span></div><div class="grid2" style="margin-top:0"><button type="button" class="btn ghost" data-act="rnadd">+5 s</button><button type="button" class="btn" data-act="rnskip">Pular pausa</button></div>';
+    var zp=rn.steps[rn.i-1]||{};
+    h+='<div class="rbig pause"><small>'+(zp.pl?esc(zp.pl):'Pausa')+'</small><b id="rn-t">'+fmtT(Math.ceil(rn.dur/1000))+'</b><span>Próximo: '+rn.steps[rn.i].r+' repetições</span></div>';
+  }
+  if(rn.ph!=="end"){
+    h+='<div class="rbar"><i id="rn-bar"></i></div>';
+    h+='<div class="grid3 rctl"><button type="button" class="btn ghost" data-act="rnhold">'+(rn.hold?'▶ Continuar':'⏸ Pausar')+'</button>'+(rn.ph==="pause"?'<button type="button" class="btn ghost" data-act="rnadd">+5 s</button>':'<button type="button" class="btn ghost" data-act="rnstop">■ Parar</button>')+'<button type="button" class="btn" data-act="rnskip">'+(rn.ph==="go"?'Terminei':'Pular')+'</button></div>';
+    h+='<label class="vtog"><input type="checkbox" id="rn-voz"'+(voiceOn()?' checked':'')+'> Contar em voz alta</label>';
   }else{
-    var tot=rn.done.reduce(function(x,y){return x+y},0),e=peek(st.week,rn.day,rn.k)||{s:[]},ss=(docs[cid(rn.day)]&&docs[cid(rn.day)].ex&&docs[cid(rn.day)].ex[rn.k]||{s:[["","",""],["","",""],["","",""]]}).s,fi=0;
-    for(var q=0;q<ss.length;q++){if(!ss[q][1]){fi=q;break}fi=-1}
-    h+='<div class="rbig done"><small>Concluído</small><b>'+tot+'</b><span>repetições no total ('+rn.done.join(" + ")+')</span></div>';
-    h+='<label class="f">Lançar na série<select id="rn-set">'+ss.map(function(z,i){return'<option value="'+i+'"'+(i===fi?" selected":"")+'>Série '+(i+1)+(z[1]?' (tem '+esc(z[1])+' reps)':'')+'</option>'}).join("")+'<option value="'+ss.length+'"'+(ss.every(function(z){return z[1]})?" selected":"")+'>Nova série ('+(ss.length+1)+'ª)</option></select></label>';
-    h+='<button type="button" class="btn" data-act="rnsave">Lançar '+tot+' repetições</button><button type="button" class="btn ghost" data-act="rnagain">Fazer outra série guiada</button>';
+    var tot=rn.done.reduce(function(x,y){return x+y},0),ss=(docs[cid(rn.day)]&&docs[cid(rn.day)].ex&&docs[cid(rn.day)].ex[rn.k]||{s:[["","",""],["","",""],["","",""]]}).s,fi=-1;
+    for(var q=0;q<ss.length;q++){if(!ss[q][1]){fi=q;break}}
+    h+='<div class="rbig done"><small>Concluído</small><b id="rn-tot">'+tot+'</b><span>repetições no total</span></div>';
+    h+='<p class="mut" style="font-size:13px;margin:0 0 6px">Fez menos em algum bloco? Corrija aqui:</p><div class="rblk">'+rn.done.map(function(v,i){return'<label class="f">Bloco '+(i+1)+'<input class="n" type="text" inputmode="numeric" data-rb="'+i+'" value="'+v+'"></label>'}).join("")+'</div>';
+    h+='<label class="f" style="margin-top:12px">Lançar na série<select id="rn-set">'+ss.map(function(z,i){return'<option value="'+i+'"'+(i===fi?" selected":"")+'>Série '+(i+1)+(z[1]?' (tem '+esc(z[1])+' reps)':'')+'</option>'}).join("")+'<option value="'+ss.length+'"'+(fi<0?" selected":"")+'>Nova série ('+(ss.length+1)+'ª)</option></select></label>';
+    h+='<button type="button" class="btn" data-act="rnsave">Lançar repetições</button><button type="button" class="btn ghost" data-act="rnagain">Fazer outra série guiada</button>';
   }
   box.innerHTML=h;
 }
-function runTick(){if(!rn||rn.ph!=="pause")return;var left=Math.ceil((rn.end-Date.now())/1000);var t=$("#rn-t");if(left<=0){clearInterval(rn.iv);rn.iv=null;alarm();rn.ph="go";runDraw();return}if(t)t.textContent=fmtT(left)}
-function runNext(){
-  var v=parseInt(($("#rn-r")||{value:""}).value,10);if(!(v>=0))v=rn.steps[rn.i].r;
-  rn.done[rn.i]=v;var p=rn.steps[rn.i].p;rn.i++;
-  if(rn.i>=rn.steps.length){rn.ph="end";runDraw();return}
-  if(p>0){rn.ph="pause";rn.end=Date.now()+p*1000;if(rn.iv)clearInterval(rn.iv);rn.iv=setInterval(runTick,250)}else rn.ph="go";
-  runDraw();
-}
+
 function focusBtn(){return '<button type="button" class="btn ghost" data-act="focus" style="margin-top:0">Modo foco: um exercício por vez</button>'}
 function drawFocus(day){
   var list=exList(day);if(st.fi>=list.length)st.fi=0;
@@ -1770,6 +1861,7 @@ function onField(t){
 }
 document.addEventListener("input",function(ev){
   var t=ev.target;
+  if(t.dataset&&t.dataset.rb!=null){var tt=0;document.querySelectorAll("[data-rb]").forEach(function(inp){tt+=parseInt(inp.value,10)||0});var to=$("#rn-tot");if(to)to.textContent=tt;return}
   if(t.dataset&&t.dataset.tp){var pv0=$("#tec-prev"),sb0=document.querySelector("[data-act=tecsave]");if(pv0&&sb0)pv0.innerHTML=tecPrev(tecRead(sb0.dataset.m));return}
   if(t.id==="ef-q"){efLoad().q=t.value;var L=$("#evl-list");if(L)L.innerHTML=evoListHtml();return}
   if(t.id==="bk-q"){st.bq=t.value;st.bn=40;var bg=$("#bk-grid");if(bg)bg.innerHTML=bankGrid();return}if(t.dataset&&t.dataset.fb&&loaded){fInput(t);return}
@@ -1791,6 +1883,7 @@ document.addEventListener("change",function(ev){
     });
     render();return;
   }
+  if(t.id==="rn-voz"){try{localStorage.setItem("dt:voz",t.checked?"1":"0")}catch(e){}if(!t.checked)try{speechSynthesis.cancel()}catch(e){}}
   if(t.id==="p-ex"){st.pex=t.value;drawChart()}
   if(t.id==="ef-o"){efLoad().o=t.value;efSave();var L2=$("#evl-list");if(L2)L2.innerHTML=evoListHtml()}
   else if(t.id==="p-met"){st.pm=t.value;drawChart()}
@@ -1810,17 +1903,18 @@ document.addEventListener("click",function(ev){
   var a=b.dataset.act;if(!a)return;
   if(a==="pmf"){st.pmf=b.dataset.v;render();var mc=$("#mchart");if(mc&&mc.scrollIntoView)try{mc.scrollIntoView({block:"start"})}catch(e){}return}
   if(a==="pv"){st.pv=b.dataset.v;try{lsSet("dt:pv",st.pv)}catch(e){}render();return}
+  if(a==="sci"){sciSheet(b.dataset.m);return}
   if(a==="tecopen"){var tv=b.dataset.v.split(":");tecSheet(tv[0],tv[1]);return}
   if(a==="tecm"){var tv2=b.dataset.v.split(":");tecSheet(tv2[0],tv2[1],b.dataset.m);return}
   if(a==="tecsave"){var tv3=b.dataset.v.split(":"),tm=b.dataset.m,tt=tecRead(tm);mut("settings",function(d){d.tec=d.tec&&typeof d.tec==="object"?d.tec:{};if(tm==="normal")delete d.tec[tv3[0]+":"+tv3[1]];else d.tec[tv3[0]+":"+tv3[1]]=tt});closeSheet();render();toast(tm==="normal"?"Voltou para séries normais":"Técnica salva: "+tecLabel(tt));return}
   if(a==="tecrun"){var tv4=b.dataset.v.split(":");runStart(tv4[0],tv4[1]);return}
-  if(a==="rnm"){var ri=$("#rn-r");if(ri)ri.value=Math.max(0,(parseInt(ri.value,10)||0)+(+b.dataset.d));return}
-  if(a==="rnnext"){runNext();return}
-  if(a==="rnadd"){if(rn)rn.end+=5000;runTick();return}
-  if(a==="rnskip"){if(rn){rn.end=0;runTick()}return}
-  if(a==="rnagain"){if(rn){rn.i=0;rn.done=[];rn.ph="go";runDraw()}return}
+  if(a==="rnhold"){if(!rn)return;if(rn.hold){rn.end=Date.now()+rn.hold;rn.hold=0}else{rn.hold=Math.max(0,rn.end-Date.now());try{speechSynthesis.cancel()}catch(e){}}runDraw();return}
+  if(a==="rnadd"){if(rn){rn.end+=5000;rn.dur+=5000}return}
+  if(a==="rnskip"){if(!rn)return;if(rn.hold){rn.end=Date.now()+rn.hold;rn.hold=0}if(rn.ph==="go"){var zz=rn.steps[rn.i],dn=Math.min(zz.r,Math.max(0,rn.last));rn.end=Date.now();afterBlock();if(rn&&rn.done.length)rn.done[rn.done.length-1]=rn.ph==="end"?rn.done[rn.done.length-1]:rn.done[rn.done.length-1];}else{rn.end=Date.now();runTick()}return}
+  if(a==="rnstop"){if(!rn)return;clearInterval(rn.iv);rn.iv=null;while(rn.done.length<rn.i)rn.done.push(rn.steps[rn.done.length].r);if(rn.ph==="go"&&rn.last>0){rn.done[rn.i]=rn.last}rn.ph="end";runDraw();return}
+  if(a==="rnagain"){if(rn){var d0=rn.day,k0=rn.k;runStart(d0,k0)}return}
   if(a==="rnsave"){
-    if(!rn)return;var tot=rn.done.reduce(function(x,y){return x+y},0),si=+(($("#rn-set")||{value:0}).value)||0,rd=rn.day,rk=rn.k,lbl=tecLabel(rn.t)+": "+rn.done.join("+");
+    if(!rn)return;document.querySelectorAll("[data-rb]").forEach(function(inp){var v=parseInt(inp.value,10);rn.done[+inp.dataset.rb]=v>=0?v:0});var tot=rn.done.reduce(function(x,y){return x+y},0),si=+(($("#rn-set")||{value:0}).value)||0,rd=rn.day,rk=rn.k,lbl=tecLabel(rn.t)+": "+rn.done.join("+");
     mut(cid(rd),function(d){d.week=st.week;d.day=rd;var e=exData(d,rk);while(e.s.length<=si)e.s.push(["","",""]);e.s[si][1]=String(tot);e.tm=lbl;if(!d.date)d.date=today()});
     runStop();closeSheet();render();toast(tot+" repetições lançadas na série "+(si+1));return;
   }
