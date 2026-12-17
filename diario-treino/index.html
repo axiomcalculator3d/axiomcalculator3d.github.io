@@ -678,7 +678,7 @@ function allList(){
     var m=/^w\d\d([A-D])\d?$/.exec(id),doc=docs[id];if(!m||!doc||!doc.ex)return;
     Object.keys(doc.ex).forEach(function(k){
       if(seen[m[1]+k])return;var e=doc.ex[k];
-      if(!e||!Array.isArray(e.s)||!e.s.some(function(z){return z&&(z[0]!==""||z[1]!=="")}))return;
+      if(!e||!Array.isArray(e.s)||!e.s.some(sDone))return;
       var f=keyName(k);add(m[1],f?{k:k,n:f.n,t:f.t,r:f.r||vidFor(f.n),v:f.v||[],u:f.u}:{k:k,n:"Exercício sem nome",v:[]});
     });
   });
@@ -917,7 +917,8 @@ function exData(doc,k){
   return doc.ex[k];
 }
 function peek(w,day,k){var best=null,bm=-1;for(var n=1;n<=3;n++){var d=docs[sid(w,day,n)];var e=d&&d.ex&&d.ex[k];if(!e)continue;var m=maxKg(e);m=m==null?0:m;if(best==null||m>bm||(m===bm&&e.done&&!best.done)){best=e;bm=m}}return best}
-function maxKg(e){if(!e)return null;var m=null;e.s.forEach(function(s){var n=num(s[0]);if(n!=null&&(m==null||n>m))m=n});return m}
+function sDone(s){return !!s&&s[1]!=null&&String(s[1]).trim()!==""}
+function maxKg(e){if(!e)return null;var m=null;e.s.forEach(function(s){if(!sDone(s))return;var n=num(s[0]);if(n!=null&&(m==null||n>m))m=n});return m}
 function vol(e){if(!e)return null;var t=0,any=false;e.s.forEach(function(s){var a=num(s[0]),b=num(s[1]);if(a!=null&&b!=null){t+=a*b;any=true}});return any?t:null}
 function repsTot(e){if(!e)return null;var t=0,any=false;e.s.forEach(function(s){var b=num(s[1]);if(b!=null){t+=b;any=true}});return any?t:null}
 function isDone(e){return !!e&&(!!e.done||e.s.every(function(s){return s[0]!==""&&s[1]!==""}))}
@@ -930,8 +931,8 @@ function suggestion(w,day,k){
 }
 function planText(w){var p=PLAN[w-1];return p[2]==="up"?"Aumentar as cargas de 5% a 10%":p[2]==="keep"?"Manter as cargas da semana "+p[3]:"Semana de partida: ache cargas que fechem as repetições"}
 function countDone(w,day){var n=0;slots(day,w).forEach(function(x){if(isDone(peek(w,day,x.k)))n++});return n}
-function dayHasEx(doc){if(!doc||!doc.ex)return false;return Object.keys(doc.ex).some(function(k){var e=doc.ex[k];return e&&(e.done||e.s.some(function(s){return s[0]!==""||s[1]!==""||s[2]!==""}))})}
-function weekHas(w){return DAYS().some(function(d){var doc=docs[did(w,d)];if(sessDocs(w,d).some(dayHasEx))return true;if(!doc)return false;if(dayHasEx(doc)||doc.bw)return true;return EX[d].some(function(x){var e=peek(w,d,x.k);return e&&e.s.some(function(s){return s[0]!==""||s[1]!==""})})})}
+function dayHasEx(doc){if(!doc||!doc.ex)return false;return Object.keys(doc.ex).some(function(k){var e=doc.ex[k];return e&&(e.done||e.s.some(sDone))})}
+function weekHas(w){return DAYS().some(function(d){var doc=docs[did(w,d)];if(sessDocs(w,d).some(dayHasEx))return true;if(!doc)return false;if(dayHasEx(doc)||doc.bw)return true;return EX[d].some(function(x){var e=peek(w,d,x.k);return e&&e.s.some(sDone)})})}
 
 /* ---------- desenho ---------- */
 function drawWeeks(){
@@ -964,7 +965,7 @@ function exCard(day,x,big){
   }
   if(pv)h+='<div class="meta prevh">Em cinza: o que você fez na última vez.</div>';
   h+='<div class="sets"><span></span><span class="h">kg</span><span class="h">Reps</span><span class="h">RIR</span>';
-  var pv=null;for(var pw=w-1;pw>=1&&!pv;pw--){var pe=peek(pw,day,x.k);if(pe&&pe.s&&pe.s.some(function(z){return z[0]!==""||z[1]!==""}))pv=pe}
+  var pv=null;for(var pw=w-1;pw>=1&&!pv;pw--){var pe=peek(pw,day,x.k);if(pe&&pe.s&&pe.s.some(sDone))pv=pe}
   for(var i=0;i<e.s.length;i++){
     h+='<span class="s">'+(i+1)+'</span>';
     for(var j=0;j<3;j++){
@@ -1436,7 +1437,7 @@ function refreshEvo(){var c=$("#evocard");if(!c)return;var t=document.createElem
 
 /* ---------- histórico do exercício (painel deslizante) ---------- */
 function exSessions(day,k){
-  var o=[];Object.keys(docs).forEach(function(id){var m=/^w(\d\d)([A-D])(\d?)$/.exec(id),x=docs[id];if(!m||m[2]!==day||!x||!x.ex||!x.ex[k])return;var e=x.ex[k];var sets=(e.s||[]).filter(function(z){return z&&(z[0]!==""||z[1]!=="")});if(!sets.length)return;o.push({w:+m[1],n:+(m[3]||1),date:x.date||"",e:e,sets:sets})});
+  var o=[];Object.keys(docs).forEach(function(id){var m=/^w(\d\d)([A-D])(\d?)$/.exec(id),x=docs[id];if(!m||m[2]!==day||!x||!x.ex||!x.ex[k])return;var e=x.ex[k];var sets=(e.s||[]).filter(sDone);if(!sets.length)return;o.push({w:+m[1],n:+(m[3]||1),date:x.date||"",e:e,sets:sets})});
   return o.sort(function(a,b){return(b.date||"").localeCompare(a.date||"")||b.w-a.w||b.n-a.n});
 }
 function openSheet(day,k){
@@ -1958,7 +1959,7 @@ document.addEventListener("click",function(ev){
     render();
   }
   else if(a==="fill"){
-    mut(id,function(d){d.week=st.week;d.day=day;var e=exData(d,b.dataset.k);e.s.forEach(function(s){if(s[0]==="")s[0]=String(b.dataset.v).replace(".",",")});if(!d.date)d.date=today()});
+    mut(id,function(d){d.week=st.week;d.day=day;var e=exData(d,b.dataset.k);e.s.forEach(function(s){if(s[0]==="")s[0]=String(b.dataset.v).replace(".",",")})});
     render();
   }
   else if(a==="madd"){
