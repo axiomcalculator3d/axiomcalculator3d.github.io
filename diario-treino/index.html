@@ -455,6 +455,10 @@ body.noscroll{overflow:hidden}
 .shbtn{display:flex;gap:8px;align-items:center;justify-content:center}
 .shbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @media (prefers-reduced-motion:no-preference){.sck[aria-pressed="true"]{animation:pop .3s var(--ease)}.sck:active{transform:scale(.92)}}
+.stec{grid-column:2/-1;margin-top:-4px;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--acc);background:var(--soft);border-radius:8px;padding:4px 4px 4px 8px}
+.stec svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+.stx{margin-left:auto;border:0;background:none;color:var(--mut);font-size:12px;width:28px;height:24px;cursor:pointer}
+.stg{display:block;color:var(--acc)!important;font-weight:600}
 </style>
 </head>
 <body class="authing">
@@ -1016,6 +1020,7 @@ function exCard(day,x,big){
       h+='<input class="n'+(sdn?' sd':'')+'" type="text" inputmode="'+(j===0?"decimal":"numeric")+'" autocomplete="off" aria-label="'+["Carga","Repetições","RIR"][j]+' da série '+(i+1)+'" data-k="'+x.k+'" data-f="set" data-i="'+i+'" data-j="'+j+'" value="'+esc(e.s[i][j])+'"'+(pv&&pv.s[i]&&pv.s[i][j]!==""&&j<2?' placeholder="'+esc(String(pv.s[i][j]).trim())+'"':'')+'>';
     }
     h+='<button type="button" class="sck" data-act="sck" data-k="'+x.k+'" data-i="'+i+'" aria-pressed="'+sdn+'" aria-label="Série '+(i+1)+' feita">✓</button>';
+    if(e.s[i][4])h+='<span class="stec"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18h4v-4h4v-4h4V6h4"/></svg>'+esc(e.s[i][4])+'<button type="button" class="stx" data-act="stecx" data-k="'+x.k+'" data-i="'+i+'" aria-label="Tirar a técnica desta série">✕</button></span>';
   }
   h+='</div>';
   h+='<div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="btn ghost" style="margin:0;min-height:40px" data-act="addset" data-k="'+x.k+'"'+(e.s.length>=8?' disabled':'')+'>+ Série</button>'+(e.s.length>1?'<button type="button" class="btn ghost" style="margin:0;min-height:40px" data-act="delset" data-k="'+x.k+'">− Série</button>':'')+'</div>';
@@ -1193,10 +1198,11 @@ function afterBlock(){
 function runTick(){
   if(!rn||rn.hold||rn.ph==="end")return;
   var now=Date.now(),left=rn.end-now;
-  if(rn.ph==="prep"||rn.ph==="pause"){
+  if(rn.ph==="prep"||rn.ph==="pause"||rn.ph==="rest"){
     var sec=Math.ceil(left/1000),el=$("#rn-t");if(el)el.textContent=rn.ph==="prep"?String(Math.max(0,sec)):fmtT(Math.max(0,sec));
     var bar=$("#rn-bar");if(bar)bar.style.width=Math.min(100,(1-left/rn.dur)*100)+"%";
     if(sec!==rn.last&&sec<=3&&sec>0){rn.last=sec;beep(740,90);if(rn.ph==="prep")say(NUMS[sec])}
+    if(left<=0&&rn.ph==="rest"){rn.i=0;rn.done=[];alarm();say("Prepare-se para a série "+(rn.ser+1));phaseSet("prep",5000);return}
     if(left<=0){if(rn.ph==="prep")say("Vai");else say("Vai, "+rn.steps[rn.i].r+" repetições");goBlock()}
     return;
   }
@@ -1213,13 +1219,15 @@ function runDraw(){
   }else if(rn.ph==="go"){
     var z=rn.steps[rn.i];
     h+='<div class="rbig go"><small>Bloco '+(rn.i+1)+' de '+rn.steps.length+' · faça '+z.r+'</small><b id="rn-t">1</b><span>de '+z.r+' repetições'+(z.x?' · '+esc(z.x):'')+'</span></div>';
+  }else if(rn.ph==="rest"){
+    h+='<div class="rbig pause"><small>Descanso entre séries</small><b id="rn-t">'+fmtT(Math.ceil(rn.dur/1000))+'</b><span>Depois: série '+(rn.ser+1)+' guiada, começando com '+rn.steps[0].r+' repetições</span></div>';
   }else if(rn.ph==="pause"){
     var zp=rn.steps[rn.i-1]||{};
     h+='<div class="rbig pause"><small>'+(zp.pl?esc(zp.pl):'Pausa')+'</small><b id="rn-t">'+fmtT(Math.ceil(rn.dur/1000))+'</b><span>Próximo: '+rn.steps[rn.i].r+' repetições</span></div>';
   }
   if(rn.ph!=="end"){
     h+='<div class="rbar"><i id="rn-bar"></i></div>';
-    h+='<div class="grid3 rctl"><button type="button" class="btn ghost" data-act="rnhold">'+(rn.hold?'▶ Continuar':'⏸ Pausar')+'</button>'+(rn.ph==="pause"?'<button type="button" class="btn ghost" data-act="rnadd">+5 s</button>':'<button type="button" class="btn ghost" data-act="rnstop">■ Parar</button>')+'<button type="button" class="btn" data-act="rnskip">'+(rn.ph==="go"?'Terminei':'Pular')+'</button></div>';
+    h+='<div class="grid3 rctl"><button type="button" class="btn ghost" data-act="rnhold">'+(rn.hold?'▶ Continuar':'⏸ Pausar')+'</button>'+(rn.ph==="pause"||rn.ph==="rest"?'<button type="button" class="btn ghost" data-act="rnadd">+'+(rn.ph==="rest"?'30':'5')+' s</button>':'<button type="button" class="btn ghost" data-act="rnstop">■ Parar</button>')+'<button type="button" class="btn" data-act="rnskip">'+(rn.ph==="go"?'Terminei':'Pular')+'</button></div>';
     h+='<label class="vtog"><input type="checkbox" id="rn-voz"'+(voiceOn()?' checked':'')+'> Contar em voz alta</label>';
   }else{
     var tot=rn.done.reduce(function(x,y){return x+y},0),ss=(docs[cid(rn.day)]&&docs[cid(rn.day)].ex&&docs[cid(rn.day)].ex[rn.k]||{s:[["","",""],["","",""],["","",""]]}).s,fi=-1;
@@ -1227,7 +1235,8 @@ function runDraw(){
     h+='<div class="rbig done"><small>Concluído</small><b id="rn-tot">'+tot+'</b><span>repetições no total</span></div>';
     h+='<p class="mut" style="font-size:13px;margin:0 0 6px">Fez menos em algum bloco? Corrija aqui:</p><div class="rblk">'+rn.done.map(function(v,i){return'<label class="f">Bloco '+(i+1)+'<input class="n" type="text" inputmode="numeric" data-rb="'+i+'" value="'+v+'"></label>'}).join("")+'</div>';
     h+='<label class="f" style="margin-top:12px">Lançar na série<select id="rn-set">'+ss.map(function(z,i){return'<option value="'+i+'"'+(i===fi?" selected":"")+'>Série '+(i+1)+(z[1]?' (tem '+esc(z[1])+' reps)':'')+'</option>'}).join("")+'<option value="'+ss.length+'"'+(fi<0?" selected":"")+'>Nova série ('+(ss.length+1)+'ª)</option></select></label>';
-    h+='<button type="button" class="btn" data-act="rnsave">Lançar repetições</button><button type="button" class="btn ghost" data-act="rnagain">Fazer outra série guiada</button>';
+    var more=fi>=0&&fi<ss.length-1;
+    h+=(more?'<button type="button" class="btn" data-act="rnsave" data-next="1">Lançar e descansar para a próxima série</button><button type="button" class="btn ghost" data-act="rnsave">Lançar e sair do guia</button>':'<button type="button" class="btn" data-act="rnsave">Lançar repetições</button><button type="button" class="btn ghost" data-act="rnsave" data-next="1">Lançar e fazer mais uma série guiada</button>');
   }
   box.innerHTML=h;
 }
@@ -1667,7 +1676,7 @@ function openSheet(day,k){
   if(!ss.length)h+='<p class="mut">Nenhum registro ainda.</p>';
   ss.forEach(function(z,i){
     var m=maxKg(z.e),isPr=!bw&&m!=null&&m===bestKg&&ss.filter(function(q){return maxKg(q.e)===bestKg}).pop()===z;
-    h+='<div class="hsr"><div class="row"><b>'+(z.date?esc(z.date.split("-").reverse().join("/")):'Sem data')+'</b><span class="mut" style="font-size:12px">Semana '+z.w+(z.n>1?' · '+z.n+'º treino do dia':'')+(isPr?' <span class="badge">🏆 recorde</span>':'')+'</span></div><div class="setl">'+z.sets.map(function(q,qi){return'<span><i>'+(qi+1)+'</i>'+(q[0]!==""?esc(q[0])+' kg':'—')+' × '+(q[1]!==""?esc(String(q[1]).trim()):'—')+(q[2]!==""&&q[2]!=null?' <small>RIR '+esc(q[2])+'</small>':'')+'</span>'}).join("")+'</div>'+(z.e.tm?'<div class="mut" style="font-size:12px;margin-top:4px">Técnica: '+esc(z.e.tm)+'</div>':'')+(z.e.note?'<div class="mut" style="font-size:12px;margin-top:4px">'+esc(z.e.note)+'</div>':'')+'</div>';
+    h+='<div class="hsr"><div class="row"><b>'+(z.date?esc(z.date.split("-").reverse().join("/")):'Sem data')+'</b><span class="mut" style="font-size:12px">Semana '+z.w+(z.n>1?' · '+z.n+'º treino do dia':'')+(isPr?' <span class="badge">🏆 recorde</span>':'')+'</span></div><div class="setl">'+z.sets.map(function(q,qi){return'<span><i>'+(qi+1)+'</i>'+(q[0]!==""?esc(q[0])+' kg':'—')+' × '+(q[1]!==""?esc(String(q[1]).trim()):'—')+(q[2]!==""&&q[2]!=null?' <small>RIR '+esc(q[2])+'</small>':'')+(q[4]?' <small class="stg">'+esc(q[4])+'</small>':'')+'</span>'}).join("")+'</div>'+(z.e.tm?'<div class="mut" style="font-size:12px;margin-top:4px">Técnica: '+esc(z.e.tm)+'</div>':'')+(z.e.note?'<div class="mut" style="font-size:12px;margin-top:4px">'+esc(z.e.note)+'</div>':'')+'</div>';
   });
   h+='<button type="button" class="btn ghost" data-act="pex" data-v="'+day+":"+k+'">Abrir no gráfico da Evolução</button></div>';
   closeSheet(true);
@@ -2132,6 +2141,7 @@ document.addEventListener("click",function(ev){
   var a=b.dataset.act;if(!a)return;
   if(a==="pmf"){st.pmf=b.dataset.v;render();var mc=$("#mchart");if(mc&&mc.scrollIntoView)try{mc.scrollIntoView({block:"start"})}catch(e){}return}
   if(a==="pv"){st.pv=b.dataset.v;try{lsSet("dt:pv",st.pv)}catch(e){}render();return}
+  if(a==="stecx"){var sx=b.dataset.k,si0=+b.dataset.i;mut(cid(st.tab),function(d){var e=exData(d,sx);if(e.s[si0])e.s[si0].length=Math.min(e.s[si0].length,4)});render();return}
   if(a==="sck"){markSet(st.tab,b.dataset.k,+b.dataset.i);return}
   if(a==="calc"){var cv=b.dataset.v.split(":");calcSheet(cv[0],cv[1]);return}
   if(a==="share"){shareWorkout(b.dataset.d);return}
@@ -2143,14 +2153,19 @@ document.addEventListener("click",function(ev){
   if(a==="tecsave"){var tv3=b.dataset.v.split(":"),tm=b.dataset.m,tt=tecRead(tm);mut("settings",function(d){d.tec=d.tec&&typeof d.tec==="object"?d.tec:{};if(tm==="normal")delete d.tec[tv3[0]+":"+tv3[1]];else d.tec[tv3[0]+":"+tv3[1]]=tt});closeSheet();render();toast(tm==="normal"?"Voltou para séries normais":"Técnica salva: "+tecLabel(tt));return}
   if(a==="tecrun"){var tv4=b.dataset.v.split(":");runStart(tv4[0],tv4[1]);return}
   if(a==="rnhold"){if(!rn)return;if(rn.hold){rn.end=Date.now()+rn.hold;rn.hold=0}else{rn.hold=Math.max(0,rn.end-Date.now());try{speechSynthesis.cancel()}catch(e){}}runDraw();return}
-  if(a==="rnadd"){if(rn){rn.end+=5000;rn.dur+=5000}return}
+  if(a==="rnadd"){if(rn){var ad=rn.ph==="rest"?30000:5000;rn.end+=ad;rn.dur+=ad}return}
   if(a==="rnskip"){if(!rn)return;if(rn.hold){rn.end=Date.now()+rn.hold;rn.hold=0}if(rn.ph==="go"){var zz=rn.steps[rn.i],dn=Math.min(zz.r,Math.max(0,rn.last));rn.end=Date.now();afterBlock();if(rn&&rn.done.length)rn.done[rn.done.length-1]=rn.ph==="end"?rn.done[rn.done.length-1]:rn.done[rn.done.length-1];}else{rn.end=Date.now();runTick()}return}
   if(a==="rnstop"){if(!rn)return;clearInterval(rn.iv);rn.iv=null;while(rn.done.length<rn.i)rn.done.push(rn.steps[rn.done.length].r);if(rn.ph==="go"&&rn.last>0){rn.done[rn.i]=rn.last}rn.ph="end";runDraw();return}
   if(a==="rnagain"){if(rn){var d0=rn.day,k0=rn.k;runStart(d0,k0)}return}
   if(a==="rnsave"){
     if(!rn)return;document.querySelectorAll("[data-rb]").forEach(function(inp){var v=parseInt(inp.value,10);rn.done[+inp.dataset.rb]=v>=0?v:0});var tot=rn.done.reduce(function(x,y){return x+y},0),si=+(($("#rn-set")||{value:0}).value)||0,rd=rn.day,rk=rn.k,lbl=tecLabel(rn.t)+": "+rn.done.join("+");
-    mut(cid(rd),function(d){d.week=st.week;d.day=rd;var e=exData(d,rk);while(e.s.length<=si)e.s.push(["","",""]);e.s[si][1]=String(tot);e.s[si][3]=1;e.tm=lbl;if(!d.date)d.date=today()});
-    runStop();closeSheet();render();toast(tot+" repetições lançadas na série "+(si+1));return;
+    if(!(tot>0)){toast("Nenhuma repetição para lançar");return}
+    var nS=0,rS=defRest();
+    mut(cid(rd),function(d){d.week=st.week;d.day=rd;var e=exData(d,rk);while(e.s.length<=si)e.s.push(["","",""]);e.s[si][1]=String(tot);e.s[si][3]=1;e.s[si][4]=TECS[rn.t.m].n+" "+rn.done.join("+");if(String(e.s[si][0]).trim()===""&&si>0&&e.s[si-1][0])e.s[si][0]=e.s[si-1][0];e.tm=lbl;if(!d.date)d.date=today();nS=e.s.length;var r0=num(e.rest);if(r0)rS=r0});
+    rS=Math.max(15,Math.min(600,Math.round(rS)));
+    render();toast(tot+" repetições lançadas na série "+(si+1));
+    if(b.dataset.next){rn.ser=si+1;rn.i=0;rn.done=[];phaseSet("rest",rS*1000);if(!rn.iv)rn.iv=setInterval(runTick,100);say("Descanso, "+rS+" segundos");return}
+    runStop();closeSheet();if(si<nS-1)startRest(rS);return;
   }
   if(a==="exd"){var pv=b.dataset.v.split(":");openSheet(pv[0],pv[1]);return}
   if(a==="shclose"){runStop();closeSheet();return}
