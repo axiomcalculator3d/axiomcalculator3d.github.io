@@ -468,6 +468,24 @@ body.noscroll{overflow:hidden}
 .gte{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 12px}
 .gts{flex:1;border:1.5px dashed var(--acc);background:transparent;color:var(--acc);padding:0 12px;font-size:13px}
 @media (prefers-reduced-motion:no-preference){.gtg .dot{animation:blink 1.4s ease-in-out infinite}@keyframes blink{50%{opacity:.25}}}
+
+.cpl{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.cpi{display:flex;gap:8px;align-items:center}
+.cpb{flex:1;display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:48px;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:0 14px;cursor:pointer;text-align:left;min-width:0}
+.cpb b{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cpb span{font-size:12px;color:var(--mut);white-space:nowrap}
+.cbar{display:flex;gap:2px;height:18px;margin-top:12px;border-radius:6px;overflow:hidden}
+.cbar i{display:block;min-width:2px}
+.cbar .aq{background:color-mix(in srgb,var(--mut) 35%,var(--bg))}
+.cbar .leve{background:color-mix(in srgb,var(--acc) 45%,var(--bg))}
+.cbar .mod{background:var(--acc)}
+.cbar .forte{background:var(--warn)}
+.cbar.run{height:14px;margin:0 0 6px}
+.cbar.run i.ok{opacity:.35}
+.cbar.run i.now{outline:2px solid var(--ink);outline-offset:-2px}
+.rbig.cph.forte b{color:var(--warn)}.rbig.cph.leve b,.rbig.cph.mod b{color:var(--acc)}
+.cset{font-size:17px!important;color:var(--ink)!important;margin-top:6px}
+.cset em{font-style:normal;font-family:var(--disp);font-size:30px;font-weight:700}
 </style>
 </head>
 <body class="authing">
@@ -1420,6 +1438,106 @@ function shareWorkout(day){
     var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},4000);toast("Imagem salva");
   },"image/png");
 }
+
+/* ---------- cardio guiado na esteira ---------- */
+var CARD={
+ z2:{n:"Contínuo leve (zona 2)",d:"Corrida ou trote num ritmo em que dá para conversar (cerca de 60 a 70% da frequência máxima). Base de resistência, recupera bem e atrapalha pouco a musculação.",p:[["m","Minutos contínuos",30,10,90,"min"],["v","Velocidade",7,3,16,"km/h"],["i","Inclinação",1,0,15,"%"]]},
+ hiit44:{n:"HIIT 4×4 (norueguês)",d:"4 tiros de 4 minutos fortes (85 a 95% da frequência máxima, respiração pesada mas sem sprintar), com 3 minutos de trote leve entre eles. É o protocolo de intervalado mais estudado para condicionamento.",p:[["n","Tiros",4,2,6,""],["v","Velocidade forte",10,5,20,"km/h"],["l","Velocidade leve",6,3,12,"km/h"],["i","Inclinação",1,0,10,"%"]]},
+ i3030:{n:"Intervalado 30/30",d:"30 segundos rápidos e 30 segundos leves, repetidos. Mais fácil de suportar que intervalos longos e bom para quem está começando no intervalado.",p:[["n","Repetições",10,4,20,""],["v","Velocidade rápida",11,5,20,"km/h"],["l","Velocidade leve",6,3,12,"km/h"],["i","Inclinação",1,0,10,"%"]]},
+ sit:{n:"Tiros curtos (sprint)",d:"Tiros curtos quase no máximo, com recuperação longa caminhando. Pouco tempo total, muito intenso. Na esteira, só faça se já corre com segurança, e use uma velocidade que você controla.",p:[["n","Tiros",6,3,10,""],["t","Duração do tiro",20,10,30,"s"],["v","Velocidade do tiro",14,8,22,"km/h"],["l","Velocidade caminhando",5,3,8,"km/h"]]},
+ pyr:{n:"Pirâmide 1-2-3-2-1",d:"Blocos fortes de 1, 2, 3, 2 e 1 minuto, cada um seguido do mesmo tempo leve. Varia o estímulo e passa rápido.",p:[["v","Velocidade forte",10,5,20,"km/h"],["l","Velocidade leve",6,3,12,"km/h"],["i","Inclinação",1,0,10,"%"]]},
+ incl:{n:"Caminhada inclinada (12-3-30)",d:"Caminhada com a esteira bem inclinada (12%) a cerca de 4,8 km/h por 30 minutos. Baixo impacto nas articulações, ótimo para dias de recuperação.",p:[["m","Minutos",30,10,60,"min"],["v","Velocidade",4.8,3,7,"km/h"],["i","Inclinação",12,5,15,"%"]]}
+};
+var SCIC={
+ z2:{v:"Funciona, e combina com a musculação",r:"Contra quem não treina, o treino contínuo melhora bastante o VO2máx. Para quem também faz musculação, uma meta-análise de 43 estudos concluiu que juntar aeróbico e força não atrapalha a hipertrofia nem a força máxima, independentemente de ser corrida ou bicicleta.",s:[["Milanović et al., 2015 – meta-análise, Sports Medicine","https://link.springer.com/10.1007/s40279-015-0365-0"],["Schumann et al., 2022 – meta-análise, Sports Medicine","https://pubmed.ncbi.nlm.nih.gov/34757594/"]]},
+ hiit44:{v:"Melhor para o condicionamento",r:"No estudo clássico, com o mesmo trabalho total, os intervalos fortes aumentaram o VO2máx mais que a corrida longa e lenta ou no limiar; o volume de sangue bombeado pelo coração subiu cerca de 10%. Uma meta-análise viu vantagem pequena do intervalado sobre o contínuo, um pouco maior com tiros mais longos.",s:[["Helgerud et al., 2007 – Med Sci Sports Exerc","https://pubmed.ncbi.nlm.nih.gov/17414804/"],["Milanović et al., 2015 – meta-análise, Sports Medicine","https://link.springer.com/10.1007/s40279-015-0365-0"]]},
+ i3030:{v:"Bom e mais tolerável",r:"Intervalos curtos também funcionam, desde que as pausas sejam curtas o bastante para o esforço aeróbico continuar alto. No estudo norueguês, 15 s/15 s e 4×4 aumentaram o VO2máx mais que a corrida lenta. Para perder gordura, intervalado e contínuo deram resultados parecidos, mas o intervalado levou cerca de 40% menos tempo.",s:[["Helgerud et al., 2007 – Med Sci Sports Exerc","https://pubmed.ncbi.nlm.nih.gov/17414804/"],["Revisão sobre formatos de HIIT (PMC10099854)","https://pmc.ncbi.nlm.nih.gov/articles/PMC10099854"],["Wewege et al., 2017 – meta-análise, Obesity Reviews","https://pubmed.ncbi.nlm.nih.gov/28401638/"]]},
+ sit:{v:"Muito eficiente no tempo",r:"Uma meta-análise de 13 estudos achou melhoras de 4,2% a 13,4% no VO2máx com tiros. Outra viu efeito grande, de cerca de 7,8%, e indicou que mais tiros por sessão não aumentam o ganho. Em atletas bem treinados, os intervalos longos (4×4) foram melhores que os tiros.",s:[["Sloth et al., 2013 – meta-análise, Scand J Med Sci Sports","https://pubmed.ncbi.nlm.nih.gov/23889316/"],["Vollaard et al., 2017 – Med Sci Sports Exerc","https://pubmed.ncbi.nlm.nih.gov/28079707/"],["Estudo de 2023 – Scand J Med Sci Sports","https://pubmed.ncbi.nlm.nih.gov/36314990/"]]},
+ pyr:{v:"Intervalado: igual ao 4×4 em princípio",r:"A pirâmide é um intervalado com blocos de 1 a 3 minutos. Ela segue os mesmos princípios dos estudos de HIIT, que mostram vantagem pequena sobre o contínuo para o condicionamento. Não há estudo específico desse formato.",s:[["Milanović et al., 2015 – meta-análise, Sports Medicine","https://link.springer.com/10.1007/s40279-015-0365-0"]]},
+ incl:{v:"Pouca pesquisa, baixo impacto",r:"O primeiro estudo revisado por pares sobre o 12-3-30, com 16 pessoas, igualou o gasto de energia com uma corrida: o 12-3-30 levou mais tempo, gastou energia mais devagar e usou mais gordura e menos carboidrato como combustível. Usar mais gordura durante o exercício não significa necessariamente perder mais gordura no fim do dia.",s:[["Estudo de 2025 – Int J Exerc Sci","https://pubmed.ncbi.nlm.nih.gov/39917588/"]]}
+};
+function cVal(t,key){var df=null;CARD[t.m].p.forEach(function(q){if(q[0]===key)df=q});var v=+String(t[key]==null?"":t[key]).replace(",",".");return isFinite(v)&&t[key]!==""&&t[key]!=null?Math.max(df[3],Math.min(df[4],v)):df[2]}
+function cSteps(t){
+  var o=[],L=function(sec,k,lb,v,i){o.push({s:Math.round(sec),k:k,lb:lb,v:v,i:i})},m=t.m;
+  var aqv=m==="incl"?cVal(t,"v"):Math.max(4,Math.round((cVal(t,m==="z2"?"v":"l")||6)*0.8*10)/10),inc=CARD[m].p.some(function(q){return q[0]==="i"})?cVal(t,"i"):0;
+  if(m==="z2"){L(300,"aq","Aquecimento",aqv,0);L(cVal(t,"m")*60,"mod","Contínuo",cVal(t,"v"),inc);L(300,"aq","Desaquecimento",aqv,0)}
+  else if(m==="hiit44"){L(600,"aq","Aquecimento",cVal(t,"l"),0);for(var a=0;a<cVal(t,"n");a++){L(240,"forte","Forte "+(a+1)+" de "+cVal(t,"n"),cVal(t,"v"),inc);if(a<cVal(t,"n")-1)L(180,"leve","Recuperação",cVal(t,"l"),inc)}L(300,"aq","Desaquecimento",cVal(t,"l"),0)}
+  else if(m==="i3030"){L(300,"aq","Aquecimento",cVal(t,"l"),0);for(var b=0;b<cVal(t,"n");b++){L(30,"forte","Rápido "+(b+1)+" de "+cVal(t,"n"),cVal(t,"v"),inc);L(30,"leve","Leve",cVal(t,"l"),inc)}L(300,"aq","Desaquecimento",cVal(t,"l"),0)}
+  else if(m==="sit"){L(300,"aq","Aquecimento",cVal(t,"l")+1,0);for(var c=0;c<cVal(t,"n");c++){L(cVal(t,"t"),"forte","Tiro "+(c+1)+" de "+cVal(t,"n"),cVal(t,"v"),0);L(120,"leve","Caminhada",cVal(t,"l"),0)}L(180,"aq","Desaquecimento",cVal(t,"l"),0)}
+  else if(m==="pyr"){L(300,"aq","Aquecimento",cVal(t,"l"),0);[1,2,3,2,1].forEach(function(mn,ix){L(mn*60,"forte","Forte "+mn+" min",cVal(t,"v"),inc);L(mn*60,"leve","Leve "+mn+" min",cVal(t,"l"),inc)});L(240,"aq","Desaquecimento",cVal(t,"l"),0)}
+  else if(m==="incl"){L(180,"aq","Aquecimento",Math.max(3,cVal(t,"v")-1),Math.round(inc/2));L(cVal(t,"m")*60,"mod","Caminhada inclinada",cVal(t,"v"),inc);L(120,"aq","Desaquecimento",Math.max(3,cVal(t,"v")-1),0)}
+  return o;
+}
+function cTotal(st0){return st0.reduce(function(x,z){return x+z.s},0)}
+function cKm(st0){return st0.reduce(function(x,z){return x+z.v*z.s/3600},0)}
+function cardioGuideCard(day){
+  return'<section class="card crd"><div class="row" style="align-items:center"><h2>Cardio na esteira</h2><span class="gtag">guiado</span></div><p class="mut" style="margin:6px 0 0;font-size:13px">Técnicas de corrida e caminhada com o tempo, a velocidade e a inclinação de cada fase, avisos de troca e o resultado salvo no cardio do dia.</p><div class="cpl">'+Object.keys(CARD).map(function(id){var t={m:id},ss=cSteps(t);return'<div class="cpi"><button type="button" class="cpb" data-act="cset" data-m="'+id+'" data-d="'+day+'"><b>'+esc(CARD[id].n)+'</b><span>'+Math.round(cTotal(ss)/60)+' min</span></button><button type="button" class="qbtn" data-act="csci" data-m="'+id+'" aria-label="Ciência: '+esc(CARD[id].n)+'">?</button></div>'}).join("")+'</div></section>';
+}
+function cPrevHtml(ss){var T=cTotal(ss);return'<div class="cbar">'+ss.map(function(z){return'<i class="'+z.k+'" style="flex:'+z.s+'" title="'+esc(z.lb)+'"></i>'}).join("")+'</div><p class="mut" style="font-size:13px;margin:6px 0 0">'+Math.round(T/60)+' min no total · cerca de '+fmt(Math.round(cKm(ss)*10)/10)+' km</p>'}
+function cSheet(day,m){
+  var t=(st._cDraft&&st._cDraft.m===m&&st._cDraft)||(docs.settings&&docs.settings.cardio&&docs.settings.cardio[m])||{m:m};t.m=m;
+  var b='<div class="learn"><div class="row" style="align-items:center"><b>Como funciona</b><button type="button" class="qbtn" data-act="csci" data-m="'+m+'" aria-label="Ciência">?</button></div><p>'+esc(CARD[m].d)+'</p><button type="button" class="sciln" data-act="csci" data-m="'+m+'"><span>Ciência:</span> '+esc(SCIC[m].v)+' →</button></div>';
+  b+='<div class="grid3" id="cf">'+CARD[m].p.map(function(q){return'<label class="f">'+q[1]+' ('+q[5]+')<input class="n" type="text" inputmode="decimal" data-cp="'+q[0]+'" value="'+String(cVal(t,q[0])).replace(".",",")+'"></label>'}).join("")+'</div>';
+  b+='<div id="cprev">'+cPrevHtml(cSteps(t))+'</div>';
+  b+='<p class="mut" style="font-size:12px;margin:10px 0 0">Segurança: prenda o clipe de emergência da esteira, segure nas laterais ao mudar a velocidade e pare se sentir tontura ou dor no peito.</p>';
+  b+='<button type="button" class="btn" data-act="cgo" data-m="'+m+'" data-d="'+day+'">▶ Começar</button>';
+  st._cBack={d:day,m:m};
+  showSheet(esc(CARD[m].n),'Cardio na esteira',b);
+}
+function cRead(m){var t={m:m};document.querySelectorAll("#cf [data-cp]").forEach(function(i){t[i.dataset.cp]=String(i.value).replace(",",".")});return t}
+var cr=null;
+function crStart(day,m){
+  var t=cRead(m);mut("settings",function(d){d.cardio=d.cardio&&typeof d.cardio==="object"?d.cardio:{};d.cardio[m]=t});
+  var ss=cSteps(t);runStop();crStop();beep(660,40,.001);
+  cr={day:day,m:m,t:t,steps:ss,i:-1,end:Date.now()+5000,dur:5000,hold:0,last:-1,t0:Date.now(),iv:null};
+  showSheet(esc(CARD[m].n),'Esteira · '+Math.round(cTotal(ss)/60)+' min','<div id="crb"></div>');
+  try{if(navigator.wakeLock&&navigator.wakeLock.request)navigator.wakeLock.request("screen").then(function(l){wl=l}).catch(function(){})}catch(e){}
+  say("Prepare-se. Primeiro: "+ss[0].lb+", "+fmtV(ss[0].v)+" quilômetros por hora");crDraw();cr.iv=setInterval(crTick,200);
+}
+function fmtV(v){return String(Math.round(v*10)/10).replace(".",",")}
+function crStop(){if(cr&&cr.iv)clearInterval(cr.iv);cr=null;try{if(wl){wl.release();wl=null}}catch(e){}}
+function crPhase(i){cr.i=i;var z=cr.steps[i];cr.dur=z.s*1000;cr.end=Date.now()+cr.dur;cr.last=-1;beep(z.k==="forte"?1046:784,200,.18);buzz(z.k==="forte"?[200,80,200]:150);say(z.lb+". "+fmtV(z.v)+" quilômetros por hora"+(z.i?", inclinação "+z.i:""));crDraw()}
+function crTick(){
+  if(!cr||cr.hold||cr.i>=cr.steps.length)return;
+  var left=cr.end-Date.now(),sec=Math.ceil(left/1000),el=$("#cr-t"),bar=$("#cr-bar");
+  if(el)el.textContent=cr.i<0?String(Math.max(0,sec)):fmtT(Math.max(0,sec));
+  if(bar)bar.style.width=Math.min(100,(1-left/cr.dur)*100)+"%";
+  var tot=$("#cr-el");if(tot&&cr.i>=0){var done=cr.steps.slice(0,cr.i).reduce(function(x,z){return x+z.s},0)+Math.max(0,(cr.dur-left)/1000);tot.textContent=fmtT(Math.floor(done))+" de "+fmtT(cTotal(cr.steps))}
+  if(sec!==cr.last&&sec<=3&&sec>0){cr.last=sec;beep(740,90);if(cr.i<0)say(NUMS[sec])}
+  if(left<=0){if(cr.i+1<cr.steps.length)crPhase(cr.i+1);else{cr.i=cr.steps.length;clearInterval(cr.iv);cr.iv=null;beep(880,120);setTimeout(function(){beep(1175,260)},160);buzz([120,80,220]);say("Terminou o cardio. Muito bem");crDraw()}}
+}
+function crDraw(){
+  var box=$("#crb");if(!box||!cr)return;
+  var ss=cr.steps,h='<div class="cbar run">'+ss.map(function(z,i){return'<i class="'+z.k+(i<cr.i?' ok':i===cr.i?' now':'')+'" style="flex:'+z.s+'"></i>'}).join("")+'</div>';
+  if(cr.i<0){h+='<div class="rbig prep"><small>Prepare-se</small><b id="cr-t">5</b><span>Ajuste a esteira: '+fmtV(ss[0].v)+' km/h'+(ss[0].i?' · inclinação '+ss[0].i+'%':'')+'</span></div>'}
+  else if(cr.i<ss.length){
+    var z=ss[cr.i],nx=ss[cr.i+1];
+    h+='<div class="rbig cph '+z.k+'"><small>'+esc(z.lb)+'</small><b id="cr-t">'+fmtT(Math.ceil(z.s))+'</b><span class="cset"><em>'+fmtV(z.v)+'</em> km/h'+(z.i?' · <em>'+z.i+'</em>% inclinação':'')+'</span></div>';
+    h+='<div class="rbar"><i id="cr-bar"></i></div><p class="mut" style="text-align:center;font-size:13px;margin:-6px 0 12px">'+(nx?'Depois: '+esc(nx.lb)+' · '+fmtV(nx.v)+' km/h'+(nx.i?' · '+nx.i+'%':''):'Última fase')+' · <span id="cr-el"></span></p>';
+  }
+  if(cr.i<ss.length){h+='<div class="grid3 rctl"><button type="button" class="btn ghost" data-act="crhold">'+(cr.hold?'▶ Continuar':'⏸ Pausar')+'</button><button type="button" class="btn ghost" data-act="crend">■ Encerrar</button><button type="button" class="btn" data-act="crskip">Pular fase</button></div>'}
+  else{
+    var T=Math.round((Date.now()-cr.t0)/60000),km=Math.round(cKm(ss)*10)/10;
+    h+='<div class="rbig done"><small>Cardio concluído</small><b>'+Math.round(cTotal(ss)/60)+' min</b><span>cerca de '+fmt(km)+' km</span></div><button type="button" class="btn" data-act="crsave">Salvar no cardio do dia</button><button type="button" class="btn ghost" data-act="shclose">Fechar sem salvar</button>';
+  }
+  box.innerHTML=h;
+}
+function crSave(partial){
+  if(!cr)return;var ss=cr.steps,sec=0,km=0;
+  if(partial){var upto=Math.max(0,cr.i);ss.slice(0,upto).forEach(function(z){sec+=z.s;km+=z.v*z.s/3600});if(cr.i>=0&&cr.i<ss.length){var z=ss[cr.i],dn=Math.max(0,(cr.dur-(cr.hold||Math.max(0,cr.end-Date.now())))/1000);sec+=dn;km+=z.v*dn/3600}}
+  else{sec=cTotal(ss);km=cKm(ss)}
+  var day=cr.day,lbl=CARD[cr.m].n;
+  if(sec<60){toast("Menos de 1 minuto: nada salvo");crStop();closeSheet();return}
+  mut(cid(day),function(d){d.week=st.week;d.day=day;var pm=num(d.cardio)||0,pk=num(d.ckm)||0;d.ctype="Esteira";d.cardio=String(Math.round(pm+sec/60));d.ckm=String(Math.round((pk+km)*10)/10).replace(".",",");d.cmet=(d.cmet?d.cmet+" + ":"")+lbl;if(!d.date)d.date=today()});
+  crStop();closeSheet();render();toast("Cardio salvo: "+Math.round(sec/60)+" min · "+fmt(Math.round(km*10)/10)+" km");
+}
+function cSciSheet(m){
+  var x=SCIC[m];var b='<div class="sciv"><span>O que a pesquisa mostra</span><b>'+esc(x.v)+'</b></div><p class="scir">'+esc(x.r)+'</p><h3>Fontes</h3><div class="scis">'+x.s.map(function(q){return'<a href="'+esc(q[1])+'" target="_blank" rel="noopener"><span>'+esc(q[0])+'</span><small>'+esc(q[1].replace(/^https?:\/\/(www\.)?/,"").split("/")[0])+' ↗</small></a>'}).join("")+'</div>';
+  b+='<h3>Cardio e musculação juntos</h3><p class="scir" style="margin-top:6px">Uma meta-análise de 2022 concluiu que o aeróbico não compromete a hipertrofia nem a força máxima. Outra, olhando a fibra muscular, viu uma interferência pequena, um pouco maior com corrida do que com bicicleta. Na prática: faça o cardio depois da musculação ou em outro horário.</p><div class="scis"><a href="https://pubmed.ncbi.nlm.nih.gov/34757594/" target="_blank" rel="noopener"><span>Schumann et al., 2022 – Sports Medicine</span><small>pubmed.ncbi.nlm.nih.gov ↗</small></a><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9474354" target="_blank" rel="noopener"><span>Lundberg et al., 2022 – Sports Medicine</span><small>pmc.ncbi.nlm.nih.gov ↗</small></a></div>';
+  b+='<p class="mut" style="font-size:12px;margin:14px 0 0">Resumo feito a partir dos estudos citados. Se tiver problema cardíaco, pressão alta ou outra condição, fale com um médico antes de treinos intensos.</p>';
+  if(st._cBack)b+='<button type="button" class="btn ghost" data-act="cset" data-m="'+st._cBack.m+'" data-d="'+st._cBack.d+'">← Voltar</button>';
+  showSheet('Ciência: '+esc(CARD[m].n),'',b);
+}
 function focusBtn(){return '<button type="button" class="btn ghost" data-act="focus" style="margin-top:0">Modo foco: um exercício por vez</button>'}
 function drawFocus(day){
   var list=exList(day);if(st.fi>=list.length)st.fi=0;
@@ -1498,6 +1616,7 @@ function drawWorkoutFull(day){
   h+='<div style="margin-top:12px"><span class="mut" style="font-size:12px">Esforço do treino (1 = muito leve, 10 = máximo)</span><div class="energy rpe">'+[1,2,3,4,5,6,7,8,9,10].map(function(n){return'<button type="button" data-act="rpe" data-v="'+n+'" aria-pressed="'+(String(d.rpe)===String(n))+'">'+n+'</button>'}).join("")+'</div></div>';
   h+='<label class="f" style="margin-top:12px">Como foi o dia<textarea data-f="dnote" placeholder="Humor, alimentação, intercorrências…">'+esc(d.dnote||"")+'</textarea></label><div style="display:flex;justify-content:flex-end;margin-top:12px"><button type="button" class="btn del" data-act="clrday">'+(st.cf==="day"?"Tocar de novo para limpar o treino inteiro":"Limpar treino "+day+" desta semana")+'</button></div></details>';
   exList(day).forEach(function(x){h+=exCard(day,x)});
+  h+=cardioGuideCard(day);
   h+='<button type="button" class="btn ghost shbtn" data-act="share" data-d="'+day+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6h14v-6"/></svg>Compartilhar treino como imagem</button>';
   h+=addCard(day);
   return h;
@@ -2135,6 +2254,7 @@ function onField(t){
 }
 document.addEventListener("input",function(ev){
   var t=ev.target;
+  if(t.dataset&&t.dataset.cp){var cb=document.querySelector("[data-act=cgo]"),cp=$("#cprev");if(cb&&cp){st._cDraft=cRead(cb.dataset.m);cp.innerHTML=cPrevHtml(cSteps(st._cDraft))}return}
   if(t.id==="cw-kg"){calcRefresh();return}
   if(t.dataset&&t.dataset.rb!=null){var tt=0;document.querySelectorAll("[data-rb]").forEach(function(inp){tt+=parseInt(inp.value,10)||0});var to=$("#rn-tot");if(to)to.textContent=tt;return}
   if(t.dataset&&t.dataset.tp){var pv0=$("#tec-prev"),sb0=document.querySelector("[data-act=tecsave]");if(pv0&&sb0)pv0.innerHTML=tecPrev(tecRead(sb0.dataset.m));return}
@@ -2165,12 +2285,12 @@ document.addEventListener("change",function(ev){
   else if(t.id==="restore"&&t.files&&t.files[0])restoreFile(t.files[0]);
 });
 document.addEventListener("keydown",function(ev){
-  if(ev.key==="Escape"&&$("#sheet")){runStop();closeSheet();return}
+  if(ev.key==="Escape"&&$("#sheet")){runStop();crStop();closeSheet();return}
   if(ev.key==="Enter"&&(ev.target.id==="a-mail"||ev.target.id==="a-pass")){ev.preventDefault();doAuth("login")}
 });
 document.addEventListener("toggle",function(ev){if(ev.target&&ev.target.id==="ddet")st.ddo=ev.target.open},true);
 document.addEventListener("click",function(ev){
-  if(ev.target&&ev.target.id==="sov"){runStop();closeSheet();return}
+  if(ev.target&&ev.target.id==="sov"){if(cr&&cr.i>=0&&cr.i<cr.steps.length)return;runStop();crStop();closeSheet();return}
   var ht=ev.target.closest&&ev.target.closest("circle.hit");if(ht){var cw=ht.closest(".chw"),tp=cw&&cw.querySelector(".ctip");if(tp){tp.textContent=ht.getAttribute("data-tip");tp.classList.remove("mut")}cw.querySelectorAll("circle.hit").forEach(function(c){c.classList.toggle("on",c===ht)});return}
   var b=ev.target.closest("button");if(!b)return;
   if(b.dataset.w){st.xundo=null;st.week=+b.dataset.w;st.ses=isDay(st.tab)?lastSess(st.week,st.tab):1;render();window.scrollTo(0,0);return}
@@ -2183,6 +2303,13 @@ document.addEventListener("click",function(ev){
   if(a==="gtmgo"){var ga=activeSess();if(!ga)return;st.tab=ga.day;st.week=ga.w;st.ses=ga.n;st.focus=false;render();window.scrollTo(0,0);return}
   if(a==="gtmend"){var ge=activeSess();if(!ge)return;if(st.cf!=="gte"){st.cf="gte";var be=$("#gtm .gte");if(be)be.textContent="Confirmar";setTimeout(function(){if(st.cf==="gte"){st.cf=null;var g2=$("#gtm");if(g2)g2.dataset.mode=""}},3000);return}st.cf=null;mut(ge.id,function(d){d.hf=hhmm();var dm=durMin(d.hi,d.hf);if(dm!=null)d.dur=String(dm)});var g3=$("#gtm");if(g3)g3.dataset.mode="";render();toast("Treino encerrado: "+hms(Date.now()-ge.t0));return}
   if(a==="snd"){var on2=!soundOn();try{localStorage.setItem("dt:som",on2?"1":"0")}catch(e){}if(!on2)try{speechSynthesis.cancel()}catch(e){}else beep(880,120,.15);sndBtn();toast(on2?"Som ligado: bipes e voz":"Som desligado: só vibração");return}
+  if(a==="cset"){cSheet(b.dataset.d,b.dataset.m);return}
+  if(a==="csci"){if(!$("#sheet")||!st._cBack||st._cBack.m!==b.dataset.m)st._cBack=null;cSciSheet(b.dataset.m);return}
+  if(a==="cgo"){crStart(b.dataset.d,b.dataset.m);return}
+  if(a==="crhold"){if(!cr)return;if(cr.hold){cr.end=Date.now()+cr.hold;cr.hold=0}else{cr.hold=Math.max(1,cr.end-Date.now());try{speechSynthesis.cancel()}catch(e){}}crDraw();return}
+  if(a==="crskip"){if(!cr)return;if(cr.hold){cr.end=Date.now()+cr.hold;cr.hold=0}cr.end=Date.now();crTick();return}
+  if(a==="crend"){if(!cr)return;if(st.cf!=="crend"){st.cf="crend";b.textContent="Confirmar";setTimeout(function(){if(st.cf==="crend"){st.cf=null;crDraw()}},3000);return}st.cf=null;crSave(true);return}
+  if(a==="crsave"){crSave(false);return}
   if(a==="sck"){markSet(st.tab,b.dataset.k,+b.dataset.i);return}
   if(a==="calc"){var cv=b.dataset.v.split(":");calcSheet(cv[0],cv[1]);return}
   if(a==="share"){shareWorkout(b.dataset.d);return}
@@ -2209,7 +2336,7 @@ document.addEventListener("click",function(ev){
     runStop();closeSheet();if(si<nS-1)startRest(rS);return;
   }
   if(a==="exd"){var pv=b.dataset.v.split(":");openSheet(pv[0],pv[1]);return}
-  if(a==="shclose"){runStop();closeSheet();return}
+  if(a==="shclose"){runStop();crStop();closeSheet();return}
   if(a==="ef"){var ef=efLoad();ef[b.dataset.f]=ef[b.dataset.f]===b.dataset.v?"":b.dataset.v;efSave();refreshEvo();return}
   if(a==="efclear"){st.ef={q:"",d:"",g:"",s:"",o:efLoad().o};efSave();refreshEvo();return}
   if(a==="pex"){closeSheet(true);if(st.tab!=="P"){st.tab="P";render()}st.pex=b.dataset.v;var sel=$("#p-ex");if(sel)sel.value=st.pex;drawChart();var pc=$("#pchart");if(pc&&pc.scrollIntoView)try{pc.scrollIntoView({block:"start"})}catch(e){}return}
