@@ -459,11 +459,21 @@ body.noscroll{overflow:hidden}
 .stec svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
 .stx{margin-left:auto;border:0;background:none;color:var(--mut);font-size:12px;width:28px;height:24px;cursor:pointer}
 .stg{display:block;color:var(--acc)!important;font-weight:600}
+.gtm{display:flex;gap:8px;margin-top:8px}
+.gtm button{min-height:40px;border-radius:12px;font-weight:600;font-size:14px;cursor:pointer}
+.gtg{flex:1;display:flex;align-items:center;gap:8px;border:0;background:var(--ok);color:#fff;padding:0 12px;min-width:0}
+.gtg span:not(.dot){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gtg b{margin-left:auto;font-family:var(--disp);font-size:24px;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.gtg .dot{width:9px;height:9px;border-radius:50%;background:#fff;flex:0 0 auto}
+.gte{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 12px}
+.gts{flex:1;border:1.5px dashed var(--acc);background:transparent;color:var(--acc);padding:0 12px;font-size:13px}
+@media (prefers-reduced-motion:no-preference){.gtg .dot{animation:blink 1.4s ease-in-out infinite}@keyframes blink{50%{opacity:.25}}}
 </style>
 </head>
 <body class="authing">
 <header class="top">
   <div class="row"><h1>Diário de Treino</h1><span style="display:flex;align-items:center;gap:8px"><span class="status" id="status" role="status">Carregando…</span><button type="button" class="tmr" data-act="rest-start" aria-label="Cronômetro de descanso" title="Cronômetro de descanso">⏱</button></span></div>
+  <div class="gtm" id="gtm" hidden></div>
   <nav class="weeks" id="weeks" aria-label="Semanas"></nav>
 </header>
 <div class="info" id="info"></div>
@@ -1447,6 +1457,30 @@ function sessBox(d){
 }
 function tick(){var e=$("#telap");if(!e)return;var d=docs[cid(st.tab)]||{};if(d.hi&&!d.hf&&d.date===today()){var m=durMin(d.hi,hhmm());e.textContent=m+" min em andamento"}}
 setInterval(tick,30000);
+/* ---------- tempo de treino no topo ---------- */
+function activeSess(){
+  var best=null,td=today();
+  Object.keys(docs).forEach(function(id){var m=/^w(\d\d)([A-D])(\d?)$/.exec(id),x=docs[id];if(!m||!x||!x.hi||x.hf||x.date!==td)return;
+    var t0=x.hts&&Date.now()-x.hts<432e5?x.hts:null;
+    if(!t0){var p=String(x.hi).split(":"),dt=new Date();dt.setHours(+p[0]||0,+p[1]||0,0,0);t0=dt.getTime()}
+    if(!best||t0>best.t0)best={id:id,w:+m[1],day:m[2],n:+(m[3]||1),t0:t0}});
+  return best;
+}
+function hms(ms){var t=Math.max(0,Math.floor(ms/1000)),h=Math.floor(t/3600),m=Math.floor(t%3600/60),s2=t%60;return(h?h+":"+two(m):m)+":"+two(s2)}
+function gtmTick(){
+  var g=$("#gtm");if(!g)return;
+  if(!loaded||!uid){g.hidden=true;return}
+  var a=activeSess();
+  if(a){
+    var txt=hms(Date.now()-a.t0);
+    if(g.dataset.mode!=="run"||g.dataset.id!==a.id){g.dataset.mode="run";g.dataset.id=a.id;g.innerHTML='<button type="button" class="gtg" data-act="gtmgo"><span class="dot" aria-hidden="true"></span><span>Treino '+a.day+(a.n>1?' ('+a.n+'º)':'')+'</span><b id="gtm-t">'+txt+'</b></button><button type="button" class="gte" data-act="gtmend">■ Terminar</button>'}
+    else{var t=$("#gtm-t");if(t)t.textContent=txt}
+    g.hidden=false;return;
+  }
+  if(isDay(st.tab)){if(g.dataset.mode!=="idle"||g.dataset.id!==st.tab){g.dataset.mode="idle";g.dataset.id=st.tab;g.innerHTML='<button type="button" class="gts" data-act="gtmstart">▶ Cheguei na academia: começar a contar o Treino '+st.tab+'</button>'}g.hidden=false}
+  else g.hidden=true;
+}
+setInterval(gtmTick,1000);
 function drawWorkoutFull(day){
   var id=cid(day),d=docs[id]||{},h=sessBar(day);
   var wb=weekBw(st.week),pb=null;for(var q=st.week-1;q>=1&&pb==null;q--)pb=weekBw(q);
@@ -2042,7 +2076,7 @@ function render(){
   else h+=drawProgress();
   var vk=st.tab+":"+(isDay(st.tab)?st.week:"");v.innerHTML=h;
   if(vk!==st._vk&&loaded){st._vk=vk;v.classList.remove("enter");void v.offsetWidth;v.classList.add("enter");clearTimeout(st._et);st._et=setTimeout(function(){v.classList.remove("enter")},900)}
-  drawWeeks();drawInfo();drawTabs();
+  drawWeeks();drawInfo();drawTabs();gtmTick();
   $("#weeks").style.display=(isDay(st.tab))?"":"none";
   if(st.tab==="P")drawChart();
   if(st.tab==="M")loadPhotos();
@@ -2142,6 +2176,9 @@ document.addEventListener("click",function(ev){
   if(a==="pmf"){st.pmf=b.dataset.v;render();var mc=$("#mchart");if(mc&&mc.scrollIntoView)try{mc.scrollIntoView({block:"start"})}catch(e){}return}
   if(a==="pv"){st.pv=b.dataset.v;try{lsSet("dt:pv",st.pv)}catch(e){}render();return}
   if(a==="stecx"){var sx=b.dataset.k,si0=+b.dataset.i;mut(cid(st.tab),function(d){var e=exData(d,sx);if(e.s[si0])e.s[si0].length=Math.min(e.s[si0].length,4)});render();return}
+  if(a==="gtmstart"){var gd=st.tab;if(!isDay(gd))return;mut(cid(gd),function(d){d.week=st.week;d.day=gd;d.hi=hhmm();d.hts=Date.now();d.date=today();delete d.hf});render();toast("Contando o tempo do treino");return}
+  if(a==="gtmgo"){var ga=activeSess();if(!ga)return;st.tab=ga.day;st.week=ga.w;st.ses=ga.n;st.focus=false;render();window.scrollTo(0,0);return}
+  if(a==="gtmend"){var ge=activeSess();if(!ge)return;if(st.cf!=="gte"){st.cf="gte";var be=$("#gtm .gte");if(be)be.textContent="Confirmar";setTimeout(function(){if(st.cf==="gte"){st.cf=null;var g2=$("#gtm");if(g2)g2.dataset.mode=""}},3000);return}st.cf=null;mut(ge.id,function(d){d.hf=hhmm();var dm=durMin(d.hi,d.hf);if(dm!=null)d.dur=String(dm)});var g3=$("#gtm");if(g3)g3.dataset.mode="";render();toast("Treino encerrado: "+hms(Date.now()-ge.t0));return}
   if(a==="sck"){markSet(st.tab,b.dataset.k,+b.dataset.i);return}
   if(a==="calc"){var cv=b.dataset.v.split(":");calcSheet(cv[0],cv[1]);return}
   if(a==="share"){shareWorkout(b.dataset.d);return}
@@ -2325,7 +2362,7 @@ document.addEventListener("click",function(ev){
   else if(a==="sesnew"){var l2=sessList(st.week,day),nn=0;for(var q=2;q<=3;q++){if(!l2.some(function(z){return z.n===q})){nn=q;break}}if(!nn)return;st.ses=nn;mut(sid(st.week,day,nn),function(d){d.week=st.week;d.day=day;d.date=today();d.ses=nn});render();window.scrollTo(0,0)}
   else if(a==="sesdel"){var n3=+b.dataset.n,k3="sd"+n3;if(n3<2)return;if(st.cf!==k3){st.cf=k3;setTimeout(function(){if(st.cf===k3){st.cf=null;render()}},3500);render();return}st.cf=null;put(sid(st.week,day,n3),{});st.ses=lastSess(st.week,day);render()}
   else if(a==="tstart"||a==="tend"){
-    mut(id,function(d){d.week=st.week;d.day=day;if(a==="tstart"){d.hi=hhmm();d.date=d.date&&d.hf?d.date:today();delete d.hf}else{d.hf=hhmm();var dm=durMin(d.hi,d.hf);if(dm!=null)d.dur=String(dm)}if(!d.date)d.date=today()});
+    mut(id,function(d){d.week=st.week;d.day=day;if(a==="tstart"){d.hi=hhmm();d.hts=Date.now();d.date=d.date&&d.hf?d.date:today();delete d.hf}else{d.hf=hhmm();var dm=durMin(d.hi,d.hf);if(dm!=null)d.dur=String(dm)}if(!d.date)d.date=today()});
     render();tick();
   }
   else if(a==="xdel"||a==="xundo"){
