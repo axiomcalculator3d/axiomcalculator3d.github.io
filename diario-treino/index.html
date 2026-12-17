@@ -49,6 +49,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .row{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
 h1{font-family:var(--disp);font-weight:700;font-size:28px;line-height:1;margin:0;letter-spacing:.01em;text-transform:uppercase}
 .status{font-size:12px;color:var(--mut);text-align:right}
+.status[data-act="retry"]{cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .status.err{color:var(--bad)}
 .weeks{display:flex;gap:6px;overflow-x:auto;padding:10px 0 4px;scrollbar-width:none}
 .weeks::-webkit-scrollbar{display:none}
@@ -502,7 +503,15 @@ function validId(id){return /^(w(0[1-9]|1[0-2])[A-D][23]?|measures|fotos|setting
 
 /* ---------- armazenamento: Supabase + cópia no aparelho ---------- */
 function setStatus(t,err){var s=$("#status");s.textContent=t;s.className="status"+(err?" err":"")}
-function baseStatus(){if(offline)setStatus("Sem internet: salvo no aparelho",true);else setStatus("Sincronizado")}
+var rty={t:null,n:0};
+function netDown(){offline=true;baseStatus();if(rty.t)return;var ms=Math.min(120000,15000*Math.pow(2,rty.n));rty.n++;rty.t=setTimeout(function(){rty.t=null;refreshWhenBack()},ms)}
+function netUp(){offline=false;rty.n=0;if(rty.t){clearTimeout(rty.t);rty.t=null}}
+function baseStatus(){
+  var s0=$("#status");if(s0){s0.dataset.act=offline?"retry":"";s0.setAttribute("role",offline?"button":"status");s0.tabIndex=offline?0:-1}
+  if(!offline){setStatus("Sincronizado");return}
+  if(navigator.onLine===false)setStatus("Sem internet · salvo no aparelho",true);
+  else setStatus("Servidor não respondeu · salvo no aparelho · toque para tentar",true);
+}
 function lsKey(id){return"dt:"+uid+":"+id}
 function lsSave(id,p){lsSet(lsKey(id),JSON.stringify({d:docs[id],p:p}))}
 function lsLoad(id){var s=lsGet(lsKey(id));if(!s)return null;try{return JSON.parse(s)}catch(e){return null}}
@@ -519,13 +528,13 @@ function persist(id){
   var v=ver[id],data=clone(docs[id]||{});
   return sb.from("diario_docs").upsert({user_id:uid,id:id,data:data,updated_at:new Date().toISOString()},{onConflict:"user_id,id"}).then(function(r){
     if(r.error)throw r.error;
-    offline=false;
+    netUp();
     if(ver[id]===v){delete dirty[id];lsSave(id,0)}
     if(!Object.keys(dirty).length)baseStatus();
   }).catch(function(e){
     var m=String(e&&e.message||"");
-    if(/jwt|auth|token/i.test(m)){setStatus("Sessão expirada: saia e entre de novo",true)}
-    else{offline=true;baseStatus()}
+    if(/jwt|auth|token/i.test(m)){sb.auth.refreshSession().then(function(r){if(r&&r.data&&r.data.session){flush(id)}else setStatus("Sessão expirada: saia e entre de novo",true)}).catch(function(){netDown()})}
+    else netDown();
   });
 }
 function loadCache(){
@@ -2191,7 +2200,7 @@ function start(session){
   document.body.classList.remove("authing");
   render();setStatus("Carregando…");
   loadCache();
-  syncRemote().catch(function(){offline=true}).then(function(){
+  syncRemote().then(netUp).catch(function(){netDown()}).then(function(){
     loaded=true;render();baseStatus();flushAll();
   });
 }
@@ -2199,16 +2208,17 @@ function refreshWhenBack(){
   if(!uid||!loaded)return;
   flushAll();
   syncRemote().then(function(){
-    baseStatus();
+    netUp();baseStatus();
     var ae=document.activeElement;
     if(!(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)))render();
-  }).catch(function(){offline=true;baseStatus()});
+  }).catch(function(){netDown()});
 }
 window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();deferredInstall=e;if(st.tab==="H"&&loaded)render()});
 window.addEventListener("appinstalled",function(){deferredInstall=null;if(st.tab==="H")render()});
 document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")refreshWhenBack()});
 window.addEventListener("online",refreshWhenBack);
 window.addEventListener("offline",function(){offline=true;baseStatus()});
+document.addEventListener("click",function(ev){var t=ev.target;if(t&&t.id==="status"&&t.dataset.act==="retry"){setStatus("Tentando de novo…");if(rty.t){clearTimeout(rty.t);rty.t=null}rty.n=0;refreshWhenBack()}});
 
 /* ---------- início ---------- */
 (function(){
