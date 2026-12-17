@@ -472,7 +472,7 @@ body.noscroll{overflow:hidden}
 </head>
 <body class="authing">
 <header class="top">
-  <div class="row"><h1>Diário de Treino</h1><span style="display:flex;align-items:center;gap:8px"><span class="status" id="status" role="status">Carregando…</span><button type="button" class="tmr" data-act="rest-start" aria-label="Cronômetro de descanso" title="Cronômetro de descanso">⏱</button></span></div>
+  <div class="row"><h1>Diário de Treino</h1><span style="display:flex;align-items:center;gap:8px"><span class="status" id="status" role="status">Carregando…</span><button type="button" class="tmr" data-act="rest-start" aria-label="Cronômetro de descanso" title="Cronômetro de descanso">⏱</button><button type="button" class="tmr" id="sndb" data-act="snd" aria-pressed="true" aria-label="Som ligado" title="Som">🔊</button></span></div>
   <div class="gtm" id="gtm" hidden></div>
   <nav class="weeks" id="weeks" aria-label="Semanas"></nav>
 </header>
@@ -1184,11 +1184,13 @@ function tecPrev(t){var ss=tecSteps(t);return ss.map(function(z,i){return'<span 
 function tecRead(m){var t={m:m};document.querySelectorAll("#tec-f [data-tp]").forEach(function(i){t[i.dataset.tp]=+String(i.value).replace(",",".")});return t}
 /* guia passo a passo */
 var rn=null,wl=null,actx=null;
-function beep(f,ms,vol){try{var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!actx)actx=new AC();if(actx.state==="suspended")actx.resume();var o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f||880;g.gain.value=vol||.12;o.connect(g);g.connect(actx.destination);var t0=actx.currentTime;g.gain.setValueAtTime(vol||.12,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+(ms||120)/1000);o.start(t0);o.stop(t0+(ms||120)/1000+.02)}catch(e){}}
+function soundOn(){try{return localStorage.getItem("dt:som")!=="0"}catch(e){return true}}
+function sndBtn(){var b=$("#sndb");if(!b)return;var on=soundOn();b.textContent=on?"🔊":"🔇";b.setAttribute("aria-pressed",String(on));b.setAttribute("aria-label",on?"Som ligado: toque para desligar":"Som desligado: toque para ligar")}
+function beep(f,ms,vol){if(!soundOn())return;try{var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!actx)actx=new AC();if(actx.state==="suspended")actx.resume();var o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f||880;g.gain.value=vol||.12;o.connect(g);g.connect(actx.destination);var t0=actx.currentTime;g.gain.setValueAtTime(vol||.12,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+(ms||120)/1000);o.start(t0);o.stop(t0+(ms||120)/1000+.02)}catch(e){}}
 function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}}
 function voiceOn(){try{return localStorage.getItem("dt:voz")!=="0"}catch(e){return true}}
 var NUMS=["zero","um","dois","três","quatro","cinco","seis","sete","oito","nove","dez","onze","doze","treze","catorze","quinze","dezesseis","dezessete","dezoito","dezenove","vinte"];
-function say(t){if(!voiceOn())return;try{var ss=window.speechSynthesis;if(!ss)return;ss.cancel();var u=new SpeechSynthesisUtterance(t);u.lang="pt-BR";u.rate=1.1;ss.speak(u)}catch(e){}}
+function say(t){if(!soundOn()||!voiceOn())return;try{var ss=window.speechSynthesis;if(!ss)return;ss.cancel();var u=new SpeechSynthesisUtterance(t);u.lang="pt-BR";u.rate=1.1;ss.speak(u)}catch(e){}}
 function runStart(day,k){
   var a=allList().filter(function(z){return z.day===day&&z.e.k===k})[0],t=tecGet(day,k);if(!a||t.m==="normal")return;
   runStop();beep(660,40,.001);
@@ -1238,7 +1240,7 @@ function runDraw(){
   if(rn.ph!=="end"){
     h+='<div class="rbar"><i id="rn-bar"></i></div>';
     h+='<div class="grid3 rctl"><button type="button" class="btn ghost" data-act="rnhold">'+(rn.hold?'▶ Continuar':'⏸ Pausar')+'</button>'+(rn.ph==="pause"||rn.ph==="rest"?'<button type="button" class="btn ghost" data-act="rnadd">+'+(rn.ph==="rest"?'30':'5')+' s</button>':'<button type="button" class="btn ghost" data-act="rnstop">■ Parar</button>')+'<button type="button" class="btn" data-act="rnskip">'+(rn.ph==="go"?'Terminei':'Pular')+'</button></div>';
-    h+='<label class="vtog"><input type="checkbox" id="rn-voz"'+(voiceOn()?' checked':'')+'> Contar em voz alta</label>';
+    h+=soundOn()?'<label class="vtog"><input type="checkbox" id="rn-voz"'+(voiceOn()?' checked':'')+'> Contar em voz alta</label>':'<p class="vtog">🔇 Som desligado (só vibração). Ligue no 🔊 do topo.</p>';
   }else{
     var tot=rn.done.reduce(function(x,y){return x+y},0),ss=(docs[cid(rn.day)]&&docs[cid(rn.day)].ex&&docs[cid(rn.day)].ex[rn.k]||{s:[["","",""],["","",""],["","",""]]}).s,fi=-1;
     for(var q=0;q<ss.length;q++){if(!ss[q][1]){fi=q;break}}
@@ -1932,6 +1934,7 @@ var rt={end:0,iv:null,hide:null};
 function fmtT(s){return Math.floor(s/60)+":"+two(s%60)}
 function alarm(){
   try{if(navigator.vibrate)navigator.vibrate([300,150,300,150,300])}catch(e){}
+  if(!soundOn())return;
   try{var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;var c=new AC(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.value=.15;o.start();o.stop(c.currentTime+.6)}catch(e){}
 }
 function restBox(){return $("#rest")}
@@ -2076,7 +2079,7 @@ function render(){
   else h+=drawProgress();
   var vk=st.tab+":"+(isDay(st.tab)?st.week:"");v.innerHTML=h;
   if(vk!==st._vk&&loaded){st._vk=vk;v.classList.remove("enter");void v.offsetWidth;v.classList.add("enter");clearTimeout(st._et);st._et=setTimeout(function(){v.classList.remove("enter")},900)}
-  drawWeeks();drawInfo();drawTabs();gtmTick();
+  drawWeeks();drawInfo();drawTabs();gtmTick();sndBtn();
   $("#weeks").style.display=(isDay(st.tab))?"":"none";
   if(st.tab==="P")drawChart();
   if(st.tab==="M")loadPhotos();
@@ -2179,6 +2182,7 @@ document.addEventListener("click",function(ev){
   if(a==="gtmstart"){var gd=st.tab;if(!isDay(gd))return;mut(cid(gd),function(d){d.week=st.week;d.day=gd;d.hi=hhmm();d.hts=Date.now();d.date=today();delete d.hf});render();toast("Contando o tempo do treino");return}
   if(a==="gtmgo"){var ga=activeSess();if(!ga)return;st.tab=ga.day;st.week=ga.w;st.ses=ga.n;st.focus=false;render();window.scrollTo(0,0);return}
   if(a==="gtmend"){var ge=activeSess();if(!ge)return;if(st.cf!=="gte"){st.cf="gte";var be=$("#gtm .gte");if(be)be.textContent="Confirmar";setTimeout(function(){if(st.cf==="gte"){st.cf=null;var g2=$("#gtm");if(g2)g2.dataset.mode=""}},3000);return}st.cf=null;mut(ge.id,function(d){d.hf=hhmm();var dm=durMin(d.hi,d.hf);if(dm!=null)d.dur=String(dm)});var g3=$("#gtm");if(g3)g3.dataset.mode="";render();toast("Treino encerrado: "+hms(Date.now()-ge.t0));return}
+  if(a==="snd"){var on2=!soundOn();try{localStorage.setItem("dt:som",on2?"1":"0")}catch(e){}if(!on2)try{speechSynthesis.cancel()}catch(e){}else beep(880,120,.15);sndBtn();toast(on2?"Som ligado: bipes e voz":"Som desligado: só vibração");return}
   if(a==="sck"){markSet(st.tab,b.dataset.k,+b.dataset.i);return}
   if(a==="calc"){var cv=b.dataset.v.split(":");calcSheet(cv[0],cv[1]);return}
   if(a==="share"){shareWorkout(b.dataset.d);return}
